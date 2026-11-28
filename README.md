@@ -21,12 +21,12 @@ Without keys the app still runs: flights come from a **synthetic snapshot** (lab
 question → intent (rules first, LLM only if rules find nothing)
          → facts from: Schiphol flight cache · law knowledge base · airport services
          → answer built from facts only (deterministic, no LLM)
-         → optional LLM translation, accepted only if the validator finds no changed numbers/codes
+         → optional LLM translation, accepted only when each line preserves its literal fact values
 ```
 - `app/schiphol.py`: Schiphol API adapter, status codes and priority, background poller (limit 100 req/min, honours `Retry-After`)
 - `app/answer.py`: composes the answer from facts; every fact has a `source_id`
-- `app/validator.py`: rejects LLM output that adds or changes numbers, times, gates or codes
-- `app/intent.py`: keyword/regex intents (multilingual) + optional LLM fallback
+- `app/validator.py` checks the count and order of numbers, times, codes and URLs in each translated line. This check covers literal values only. Rejected translations fall back to the English template.
+- `app/intent.py` extracts flight numbers from the passenger's message and uses keyword rules with an optional LLM fallback for topics.
 - `data/laws.json`: EU261 and Reg. 1107/2006 summaries with article references (`verified` flag)
 - `data/zones.json`: QR spots and airport services (placeholders until verified)
 
