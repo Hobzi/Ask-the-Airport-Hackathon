@@ -1,0 +1,31 @@
+{
+  "_note": "Paraphrased summaries with article references. Before the demo, check every entry against the official EUR-Lex text and set verified=true.",
+  "sources": {
+    "eu261": {"title": "Regulation (EC) No 261/2004 (air passenger rights)", "url": "https://eur-lex.europa.eu/eli/reg/2004/261/oj"},
+    "eu1107": {"title": "Regulation (EC) No 1107/2006 (passengers with reduced mobility)", "url": "https://eur-lex.europa.eu/eli/reg/2006/1107/oj"}
+  },
+  "articles": [
+    {"id": "eu261-3", "source": "eu261", "ref": "EU261 Art. 3", "verified": false,
+     "text": "Applies to flights departing from an EU airport, and to flights into the EU operated by an EU airline."},
+    {"id": "eu261-5", "source": "eu261", "ref": "EU261 Art. 5", "verified": false,
+     "text": "If your flight is cancelled, the airline must offer you assistance (Art. 8 and 9). Compensation (Art. 7) may also apply, unless you were told at least 14 days in advance or the cancellation was caused by extraordinary circumstances."},
+    {"id": "eu261-6", "source": "eu261", "ref": "EU261 Art. 6", "verified": false,
+     "text": "For long delays (2 h for flights up to 1500 km, 3 h for 1500-3500 km, 4 h for longer flights) the airline must provide care (Art. 9). From a 5 h delay you can choose a refund (Art. 8)."},
+    {"id": "eu261-7", "source": "eu261", "ref": "EU261 Art. 7", "verified": false,
+     "text": "Compensation is EUR 250 (up to 1500 km), EUR 400 (intra-EU over 1500 km and other flights 1500-3500 km) or EUR 600 (other flights). Whether it applies depends on the reason for the disruption, which only the airline knows."},
+    {"id": "eu261-8", "source": "eu261", "ref": "EU261 Art. 8", "verified": false,
+     "text": "You can choose: a refund of the ticket within 7 days, or re-routing to your destination at the earliest opportunity or at a later date of your choice."},
+    {"id": "eu261-9", "source": "eu261", "ref": "EU261 Art. 9", "verified": false,
+     "text": "While you wait, the airline must offer meals and refreshments in reasonable relation to the waiting time, two phone calls or emails, and a hotel plus transport to it if an overnight stay is needed."},
+    {"id": "eu261-11", "source": "eu261", "ref": "EU261 Art. 11", "verified": false,
+     "text": "Passengers with reduced mobility and their companions get priority, and care as soon as possible."},
+    {"id": "eu1107-7", "source": "eu1107", "ref": "Reg. 1107/2006 Art. 7-8", "verified": false,
+     "text": "The airport must provide assistance to passengers with reduced mobility free of charge. Notify the airline or travel agent at least 48 hours before departure; without notice the airport must still make all reasonable efforts to help."}
+  ],
+  "intent_articles": {
+    "cancelled": ["eu261-5", "eu261-8", "eu261-9", "eu261-7"],
+    "delayed": ["eu261-6", "eu261-9", "eu261-7"],
+    "reduced_mobility": ["eu1107-7", "eu261-11"],
+    "rights": ["eu261-3", "eu261-5", "eu261-6", "eu261-7"]
+  }
+}

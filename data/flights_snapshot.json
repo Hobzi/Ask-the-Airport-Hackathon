@@ -1,0 +1,23 @@
+{
+  "_note": "SYNTHETIC demo data in Schiphol API shape. Not real flights. Used only when no API credentials are set; the UI labels it as a snapshot.",
+  "captured_at": "2026-11-28T11:00:00+00:00",
+  "flights": [
+    {"flightName": "KL1234", "flightDirection": "D", "scheduleDateTime": "2026-11-28T14:05:00+01:00",
+     "publicFlightState": {"flightStates": ["CNX"]}, "gate": "D7", "pier": "D", "terminal": 2,
+     "route": {"destinations": ["BCN"]}},
+    {"flightName": "HV5678", "flightDirection": "D", "scheduleDateTime": "2026-11-28T15:30:00+01:00",
+     "publicEstimatedOffBlockTime": "2026-11-28T18:10:00+01:00",
+     "publicFlightState": {"flightStates": ["DEL", "GCH"]}, "gate": "C12", "pier": "C", "terminal": 1,
+     "route": {"destinations": ["FCO"]}},
+    {"flightName": "KL0645", "flightDirection": "D", "scheduleDateTime": "2026-11-28T13:20:00+01:00",
+     "expectedTimeBoarding": "2026-11-28T12:40:00+01:00",
+     "publicFlightState": {"flightStates": ["BRD"]}, "gate": "E18", "pier": "E", "terminal": 2,
+     "route": {"destinations": ["JFK"]}},
+    {"flightName": "KL1999", "flightDirection": "A", "scheduleDateTime": "2026-11-28T12:50:00+01:00",
+     "actualLandingTime": "2026-11-28T12:44:00+01:00",
+     "publicFlightState": {"flightStates": ["LND", "FIB"]}, "terminal": 2,
+     "baggageClaim": {"belts": ["14"]}, "route": {"destinations": ["PRG"]}},
+    {"flightName": "XX0001", "flightDirection": "D", "scheduleDateTime": "2026-11-28T16:00:00+01:00",
+     "publicFlightState": {"flightStates": ["ZZZ"]}, "route": {"destinations": ["VIE"]}}
+  ]
+}

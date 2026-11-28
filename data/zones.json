@@ -1,0 +1,17 @@
+{
+  "_note": "QR spots. A QR encodes /?spot=<id>. Descriptions and links are PLACEHOLDERS until checked on schiphol.nl (verified=false).",
+  "airport": {"iata": "AMS", "icao": "EHAM", "name": "Amsterdam Airport Schiphol", "url": "https://www.schiphol.nl/en/"},
+  "spots": {
+    "info-desk": {"name": "Information desk (Plaza)", "verified": false},
+    "pier-d": {"name": "Pier D", "verified": false},
+    "transfer": {"name": "Transfer zone", "verified": false},
+    "baggage": {"name": "Baggage reclaim exit", "verified": false},
+    "airline-desks": {"name": "Airline service desks", "verified": false}
+  },
+  "services": [
+    {"id": "pharmacy", "name": "Pharmacy", "where": "TODO: fill from schiphol.nl / OSM", "hours": null, "verified": false,
+     "url": "https://www.schiphol.nl/en/"},
+    {"id": "assistance", "name": "Assistance for passengers with reduced mobility", "where": "TODO: fill from schiphol.nl", "hours": null, "verified": false,
+     "url": "https://www.schiphol.nl/en/"}
+  ]
+}

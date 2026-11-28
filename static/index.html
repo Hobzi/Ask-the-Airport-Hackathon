@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask the Airport</title>
+<style>
+  :root { --bg:#f5f6f8; --card:#fff; --ink:#14181f; --muted:#5b6472; --accent:#1446a0; --warn:#9a5b00; --line:#e2e5ea; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.45 system-ui, sans-serif; background:var(--bg); color:var(--ink); display:flex; flex-direction:column; height:100dvh; }
+  header { padding:12px 16px; background:var(--accent); color:#fff; }
+  header h1 { margin:0; font-size:18px; }
+  #status { font-size:13px; opacity:.9; }
+  #log { flex:1; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:10px; }
+  .me { align-self:flex-end; background:var(--accent); color:#fff; padding:8px 12px; border-radius:14px 14px 2px 14px; max-width:85%; }
+  .bot { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px; max-width:95%; }
+  .bot h2 { font-size:16px; margin:0 0 8px; }
+  .fact { margin:6px 0; padding-left:10px; border-left:3px solid var(--line); }
+  .fact.action { border-color:var(--accent); font-weight:600; }
+  .fact.right { border-color:#2e7d4f; }
+  .fact.uncertainty { border-color:var(--warn); color:var(--warn); }
+  .fact sup a { color:var(--muted); text-decoration:none; font-size:12px; }
+  .sources { margin-top:8px; font-size:13px; color:var(--muted); }
+  .sources a { color:var(--muted); }
+  .badge { display:inline-block; font-size:12px; padding:1px 6px; border-radius:8px; background:#fff3e0; color:var(--warn); margin-bottom:6px; }
+  #chips { display:flex; gap:6px; overflow-x:auto; padding:0 12px 8px; }
+  #chips button { white-space:nowrap; border:1px solid var(--line); background:var(--card); border-radius:16px; padding:6px 10px; font-size:14px; cursor:pointer; }
+  form { display:flex; gap:8px; padding:12px; background:var(--card); border-top:1px solid var(--line); }
+  input { flex:1; font-size:16px; padding:10px; border:1px solid var(--line); border-radius:10px; }
+  form button { background:var(--accent); color:#fff; border:0; border-radius:10px; padding:0 16px; font-size:16px; }
+</style>
+</head>
+<body>
+<header><h1>Ask the Airport · Schiphol</h1><div id="status">Loading data status…</div></header>
+<div id="log" aria-live="polite"></div>
+<div id="chips">
+  <button>KL1234</button>
+  <button>My flight KL1234 was cancelled and I use a wheelchair</button>
+  <button>HV5678 is delayed, what are my rights?</button>
+  <button>Is there a pharmacy?</button>
+</div>
+<form id="f"><input id="q" placeholder="Ask about your flight or the airport…" autocomplete="off"><button>Ask</button></form>
+<script>
+const params = new URLSearchParams(location.search);
+const spot = params.get("spot");
+const lang = (params.get("lang") || navigator.language || "en").slice(0, 2);
+const log = document.getElementById("log");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+async function loadStatus() {
+  const s = await (await fetch("/api/status")).json();
+  const f = s.flights, mins = f.age_seconds == null ? "?" : Math.round(f.age_seconds / 60);
+  const label = {live: `Live Schiphol data, updated ${mins} min ago`, stale: `Flight data may be outdated (${mins} min old)`,
+                 snapshot: "Demo mode: synthetic flight snapshot", none: "No flight data"}[f.mode];
+  document.getElementById("status").textContent = label + (spot ? ` · QR: ${spot}` : "");
+}
+
+function render(a) {
+  const idx = Object.fromEntries(a.sources.map((s, i) => [s.id, i + 1]));
+  const facts = a.facts.map(f => `<div class="fact ${f.kind}">${esc(f.text)} <sup><a href="#src-${idx[f.source_id]}">[${idx[f.source_id]}]</a></sup></div>`).join("");
+  const srcs = a.sources.map((s, i) => `<div id="src-${i+1}">[${i+1}] <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>${s.fetched_at ? " · fetched " + esc(s.fetched_at) : ""}</div>`).join("");
+  const badge = a.data_mode !== "live" ? `<div class="badge">${a.data_mode === "snapshot" ? "Synthetic demo data" : "Data may be outdated"}</div>` : "";
+  const el = document.createElement("div");
+  el.className = "bot";
+  el.innerHTML = `${badge}<h2>${esc(a.headline)}</h2>${facts}<div class="sources">${srcs}</div>`;
+  log.appendChild(el); el.scrollIntoView({behavior: "smooth"});
+}
+
+async function ask(text) {
+  const me = document.createElement("div"); me.className = "me"; me.textContent = text; log.appendChild(me);
+  const r = await fetch("/api/chat", {method: "POST", headers: {"Content-Type": "application/json"},
+                                      body: JSON.stringify({message: text, spot, lang})});
+  render(await r.json());
+}
+
+document.getElementById("f").onsubmit = e => { e.preventDefault(); const q = document.getElementById("q"); if (q.value.trim()) { ask(q.value.trim()); q.value = ""; } };
+document.querySelectorAll("#chips button").forEach(b => b.onclick = () => ask(b.textContent));
+loadStatus(); setInterval(loadStatus, 60000);
+</script>
+</body>
+</html>
