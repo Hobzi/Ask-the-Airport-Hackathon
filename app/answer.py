@@ -106,11 +106,16 @@ def flight_source(freshness: dict) -> Source:
 # ---------- flight ----------
 
 
-def _not_found(ans: Answer, flight_no: str, src: Source) -> None:
-    if cache.last_error:
+def _not_found(ans: Answer, flight_no: str, src: Source, freshness: dict) -> None:
+    if freshness["last_error"]:
         text = (
             f"We could not reach the Schiphol flight data right now, so we cannot confirm "
             f"flight {flight_no}. Please check the departure screens."
+        )
+    elif freshness["mode"] == "live" and freshness["fetched_at"] is None:
+        text = (
+            f"We cannot confirm flight {flight_no} from the available Schiphol data. "
+            "Check the number on your boarding pass or the departure screens."
         )
     else:
         text = (
@@ -277,7 +282,7 @@ def _flight_facts(
         )
     flight = cache.get(flight_no)
     if flight is None:
-        _not_found(ans, flight_no, src)
+        _not_found(ans, flight_no, src, freshness)
         return None
     code, unknown = primary_status(list(flight.statuses), flight.direction)
     _status_facts(ans, flight, src, code, unknown, stale)

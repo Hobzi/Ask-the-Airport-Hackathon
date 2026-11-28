@@ -24,12 +24,16 @@ NON_FLIGHT_CONTEXT = re.compile(
     re.IGNORECASE,
 )
 FLIGHT_CONTEXT = re.compile(
-    r"\b(?:(?:flight|рейс|рейсу|лет|let|vlucht)(?:\s+(?:number|no\.?|nr\.?))?|"
-    r"(?:what|which) gate is)\s*[:#№]?\s*$",
+    r"\b(?:flight|рейс|рейсу|лет|let|vlucht)(?:\s+(?:number|no\.?|nr\.?))?\s*[:#№]?\s*$",
     re.IGNORECASE,
 )
+GATE_QUESTION = re.compile(r"\b(?:what|which) gate is\s*[:#№]?\s*$", re.IGNORECASE)
 # Codes that look like flight numbers but name regulations.
 _REGULATIONS = frozenset({"EU261", "UK261"})
+# ATR72 and CRJ900 already fall outside the airline designator grammar.
+_AIRCRAFT_CODE = re.compile(r"(?:A3[0-9]{2}|B7[0-9]{2}|Q400|E[12][0-9]{2})")
+# A short word before a Boeing model can resemble a spaced designator.
+_BOEING_IN_PROSE = re.compile(r"(?:an|in|is|my|on|to)[ \t]+7[0-9]7", re.IGNORECASE)
 
 KNOWLEDGE_BASE = "knowledge_base"  # Topic of an answer taken from the knowledge base.
 
@@ -150,7 +154,13 @@ def _candidates(message: str) -> Iterator[tuple[str, bool, bool]]:
     for match in FLIGHT_RE.finditer(message):
         code = (match[1] + match[2]).upper()
         before = message[: match.start()]
-        explicit = FLIGHT_CONTEXT.search(before) is not None
+        flight_label = FLIGHT_CONTEXT.search(before) is not None
+        if not flight_label and (
+            _AIRCRAFT_CODE.fullmatch(code)
+            or (not match[1].isupper() and _BOEING_IN_PROSE.fullmatch(match[0]))
+        ):
+            continue
+        explicit = flight_label or GATE_QUESTION.search(before) is not None
         if not explicit and (code in _REGULATIONS or NON_FLIGHT_CONTEXT.search(before)):
             continue
         yield code, match[0] == code, explicit

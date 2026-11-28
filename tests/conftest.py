@@ -12,6 +12,7 @@ from app.schiphol import cache
 def snapshot_flights(monkeypatch):
     """Uses the snapshot even if .env holds real Schiphol keys."""
     monkeypatch.setattr(config, "schiphol_configured", lambda: False)
+    monkeypatch.setattr(config, "llm_configured", lambda: False)
     cache.load_snapshot()
 
 

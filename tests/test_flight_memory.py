@@ -43,7 +43,7 @@ def test_unknown_flight_is_not_remembered(ask):
 
 
 def test_garbage_in_flight_field_is_ignored(ask):
-    result = ask("Where do I go?", flight="<script>alert(1)</script>")
+    result = ask("Where do I go?", flight="<script>")
     assert result["flight"] is None and result["flight_from_memory"] is False
 
 

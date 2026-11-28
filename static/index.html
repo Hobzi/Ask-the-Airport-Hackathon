@@ -231,8 +231,22 @@ const FLIGHT_KEY = "ata.flight";
 const flightTTL = 24 * 60 * 60 * 1000;
 let tabFlight;
 function myFlight() {
-  try { tabFlight = JSON.parse(localStorage.getItem(FLIGHT_KEY)); } catch {}
-  return tabFlight && Date.now() - tabFlight.t < flightTTL ? tabFlight.no : null;
+  let stored;
+  try { stored = localStorage.getItem(FLIGHT_KEY); } catch {}
+  if (stored === null) {
+    tabFlight = null;
+    return null;
+  }
+  if (stored !== undefined) {
+    try { tabFlight = JSON.parse(stored); } catch { tabFlight = null; }
+  }
+  if (typeof tabFlight?.no === "string" && /^[A-Z0-9]{3,8}$/.test(tabFlight.no)
+      && Number.isFinite(tabFlight.t) && Date.now() - tabFlight.t < flightTTL) {
+    return tabFlight.no;
+  }
+  tabFlight = null;
+  try { localStorage.removeItem(FLIGHT_KEY); } catch {}
+  return null;
 }
 function showFlight(no) {
   $("myflight").hidden = !no;

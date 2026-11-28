@@ -3,6 +3,7 @@ import json
 from datetime import datetime
 
 import pytest
+from fastapi.testclient import TestClient
 
 from app import intent, kb, llm, validator
 from app.answer import compose
@@ -70,6 +71,58 @@ def test_money_request_is_refused():
 def test_chat_resolves_flight_and_topics_from_message(monkeypatch, ask, message, flight, topics):
     monkeypatch.setattr(llm, "enabled", lambda: False)
     assert ask(message)["parsed"] == {"flight": flight, "topics": topics}
+
+
+@pytest.mark.parametrize(
+    "model", ["A320", "B737", "787", "Q400", "E190", "E290", "ATR72", "CRJ900"]
+)
+def test_aircraft_model_is_skipped_even_if_known(model: str) -> None:
+    message = f"Is there a charger for my {model} phone?"
+    assert intent.flight_candidates(message) == []
+    assert intent.rule_parse(message, exists=lambda _: True).flight is None
+
+
+@pytest.mark.parametrize("number", ["A320", "A3123", "B737", "Q400", "E190"])
+def test_explicit_flight_number_can_resemble_aircraft(number: str) -> None:
+    assert intent.rule_parse(f"flight {number}").flight == number
+
+
+def test_gate_question_skips_aircraft_and_finds_the_flight() -> None:
+    assert intent.rule_parse("Which gate is A320 for flight KL1234?").flight == "KL1234"
+
+
+def test_boeing_number_after_airline_designator_is_a_flight() -> None:
+    assert (
+        intent.rule_parse("Is MY 787 delayed?", exists=lambda code: code == "MY787").flight
+        == "MY787"
+    )
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("message", "x" * 1001),
+        ("lang", "en_US"),
+        ("lang", "e"),
+        ("lang", "eng-abcdefghi"),
+        ("spot", "s" * 41),
+        ("flight", "F" * 13),
+        ("flight", "<script>alert(1)</script>"),
+    ],
+)
+def test_chat_rejects_invalid_fields(client: TestClient, field: str, value: str) -> None:
+    response = client.post("/api/chat", json={"message": "Where do I go?", field: value})
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", field]
+
+
+@pytest.mark.parametrize("lang", ["en", "en-GB", "eng-Ab123456"])
+def test_chat_accepts_valid_field_boundaries(client: TestClient, lang: str) -> None:
+    response = client.post(
+        "/api/chat",
+        json={"message": "x" * 1000, "lang": lang, "spot": "s" * 40, "flight": "F" * 12},
+    )
+    assert response.status_code == 200
 
 
 def test_chat_shows_sourced_pharmacy_directions_and_hours(ask):

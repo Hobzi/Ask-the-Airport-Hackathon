@@ -56,9 +56,11 @@ class ChatIn(BaseModel):
     """
 
     message: str = Field(max_length=MAX_MESSAGE_LENGTH)
-    spot: str | None = None
-    lang: str | None = None
-    flight: str | None = None
+    spot: str | None = Field(default=None, max_length=40)
+    lang: str | None = Field(
+        default=None, pattern=r"^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?$", max_length=12
+    )
+    flight: str | None = Field(default=None, max_length=12)
 
 
 async def _flight_from_message(message: str) -> str | None:

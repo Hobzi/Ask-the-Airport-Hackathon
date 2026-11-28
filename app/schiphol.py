@@ -67,6 +67,8 @@ MIN_FLIGHT_NAME = 5  # The API rejects shorter flightName values with HTTP 400.
 TOKEN_RENEW_MARGIN = 60
 MAX_ATTEMPTS = 4
 MAX_RETRY_AFTER = 10
+REQUEST_BUDGET_SECONDS = 8
+FAILURE_BACKOFF_SECONDS = 30
 
 
 @dataclass(frozen=True)
@@ -241,7 +243,7 @@ def normalize(record: dict) -> Flight:
         pier=record.get("pier"),
         terminal=record.get("terminal"),
         route=tuple(route.get("destinations") or ()),
-        schengen=SCHENGEN_AREAS.get(route.get("eu")),
+        schengen=SCHENGEN_AREAS.get(route.get("eu") or ""),
         visa=route.get("visa"),
         boarding_time=parse_time(record.get("expectedTimeBoarding")),
         gate_open=parse_time(record.get("expectedTimeGateOpen")),
@@ -287,6 +289,10 @@ class ApiError(Exception):
         self.status = status
 
 
+class AuthError(ApiError):
+    """The token endpoint refused the authentication request."""
+
+
 class TokenProvider:
     """OAuth2 client-credentials token, renewed before it expires."""
 
@@ -300,7 +306,7 @@ class TokenProvider:
         """Returns a valid access token, requesting one if needed.
 
         Raises:
-            ApiError: The token endpoint refused the credentials.
+            AuthError: The token endpoint refused the request.
         """
         async with self._lock:
             if self.token and time.monotonic() < self.expires_at - TOKEN_RENEW_MARGIN:
@@ -315,7 +321,9 @@ class TokenProvider:
                 },
             )
             if response.status_code != httpx.codes.OK:
-                raise ApiError("Token endpoint refused the request", response.status_code)
+                raise AuthError(
+                    f"Token endpoint answered HTTP {response.status_code}", response.status_code
+                )
             body = response.json()
             self.token = body["access_token"]
             self.expires_at = time.monotonic() + float(body.get("expires_in", 1800))
@@ -335,6 +343,14 @@ class _Entry:
     fresh_until: float  # time.monotonic()
 
 
+@dataclass
+class _Failure:
+    """An unsuccessful flight lookup and its retry deadline."""
+
+    message: str
+    retry_at: float
+
+
 class FlightCache:
     """Flight data: live from the API, or a synthetic snapshot.
 
@@ -349,6 +365,8 @@ class FlightCache:
         self.last_error: str | None = None
         self.api_calls = 0
         self._entries: dict[str, _Entry] = {}
+        self._failures: dict[str, _Failure] = {}
+        self._inflight: dict[str, asyncio.Task[Flight | None]] = {}
         self._snapshot: dict[str, list[Flight]] = {}
         self._snapshot_at: datetime | None = None
         self._client: httpx.AsyncClient | None = None
@@ -363,7 +381,12 @@ class FlightCache:
         self.mode = "live"
 
     async def close(self) -> None:
-        """Closes the HTTP client, if any."""
+        """Cancels outstanding refreshes and closes the HTTP client."""
+        tasks = list(self._inflight.values())
+        for task in tasks:
+            task.cancel()
+        if tasks:
+            await asyncio.gather(*tasks, return_exceptions=True)
         if self._client:
             await self._client.aclose()
 
@@ -401,18 +424,24 @@ class FlightCache:
             "age_seconds" and "last_error". "mode" is "stale" for
             live data older than config.STALE_AFTER_SECONDS.
         """
+        error = self.last_error
         if self.mode == "snapshot":
             fetched = self._snapshot_at
+            error = None
         else:
-            entry = self._entries.get(normalize_flight_no(flight_no)) if flight_no else None
+            number = normalize_flight_no(flight_no)
+            entry = self._entries.get(number)
             fetched = entry.fetched_at if entry else None
+            if flight_no is not None:
+                failure = self._failures.get(number)
+                error = failure.message if failure else None
         age = int((datetime.now(UTC) - fetched).total_seconds()) if fetched else None
         stale = self.mode == "live" and age is not None and age > config.STALE_AFTER_SECONDS
         return {
             "mode": "stale" if stale else self.mode,
             "fetched_at": fetched.isoformat() if fetched else None,
             "age_seconds": age,
-            "last_error": self.last_error,
+            "last_error": error,
         }
 
     # ---------- fetching ----------
@@ -420,9 +449,8 @@ class FlightCache:
     async def ensure(self, flight_no: str) -> Flight | None:
         """Makes sure the cache has fresh data for a flight.
 
-        Sends at most one API request. On network trouble the old
-        data is kept (the freshness badge shows its age) and
-        last_error is set.
+        Callers share a refresh for the same number. On failure the
+        cache serves the old data until the next retry is due.
 
         Returns:
             The flight, or None if the API does not know the number.
@@ -431,21 +459,31 @@ class FlightCache:
         if self.mode != "live":
             return self.get(number)
         entry = self._entries.get(number)
-        if entry and time.monotonic() < entry.fresh_until:
+        now = time.monotonic()
+        if entry and now < entry.fresh_until:
             return entry.flight
+        failure = self._failures.get(number)
+        if failure and now < failure.retry_at:
+            return entry.flight if entry else None
         if len(number) < MIN_FLIGHT_NAME:
             return None
+        task = self._inflight.get(number)
+        if task is None:
+            task = asyncio.create_task(self._refresh(number))
+            self._inflight[number] = task
+            task.add_done_callback(lambda _: self._inflight.pop(number))
+        return await asyncio.shield(task)
+
+    async def _refresh(self, number: str) -> Flight | None:
+        """Updates the cached flight or records when to retry."""
         try:
             flights = await self._request({"flightName": number})
-        except ApiError as error:
-            if error.status not in {httpx.codes.BAD_REQUEST, httpx.codes.NOT_FOUND}:
-                self.last_error = f"ApiError: {error}"
-                return entry.flight if entry else None
-            flights = []  # The API says "no such flight": not an outage.
-        except (httpx.HTTPError, ValueError, KeyError) as error:
-            # Network trouble or a malformed answer: keep the old data.
+        except (ApiError, httpx.HTTPError, ValueError, KeyError) as error:
             self.last_error = f"{type(error).__name__}: {error}"
-            return entry.flight if entry else None
+            self._failures[number] = _Failure(
+                self.last_error, time.monotonic() + FAILURE_BACKOFF_SECONDS
+            )
+            return self.get(number)
         self.last_error = None
         now = datetime.now(UTC)
         flight = _closest(flights, now) if flights else None
@@ -453,6 +491,7 @@ class FlightCache:
         numbers = {number} | ({flight.flight, *flight.codeshares} if flight else set())
         for key in numbers:
             self._entries[key] = cached
+            self._failures.pop(key, None)
         return flight
 
     async def _request(self, params: dict[str, str]) -> list[Flight]:
@@ -465,10 +504,19 @@ class FlightCache:
             ApiError: The API refused the request or never answered.
             RuntimeError: start() was not called.
         """
+        try:
+            async with asyncio.timeout(REQUEST_BUDGET_SECONDS):
+                return await self._request_with_retries(params)
+        except TimeoutError as error:
+            raise ApiError("Schiphol request exceeded its time budget") from error
+
+    async def _request_with_retries(self, params: dict[str, str]) -> list[Flight]:
+        """Fetches flight records, retrying transient failures."""
         if self._client is None or self._tokens is None:
             raise RuntimeError("FlightCache.start() must be called before requesting flights")
         refreshed = False
         for attempt in range(MAX_ATTEMPTS):
+            delay = 0.5 * 2**attempt
             try:
                 token = await self._tokens.get()
                 self.api_calls += 1
@@ -478,26 +526,37 @@ class FlightCache:
                     headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
                 )
             except httpx.TimeoutException:
-                await asyncio.sleep(0.5 * 2**attempt)
-                continue
-            status = response.status_code
-            if status == httpx.codes.OK:
-                return [normalize(record) for record in response.json().get("flights", [])]
-            if status == httpx.codes.NO_CONTENT:
-                return []
-            if status == httpx.codes.UNAUTHORIZED and not refreshed:
-                self._tokens.invalidate()
-                refreshed = True
-                continue
-            if status == httpx.codes.TOO_MANY_REQUESTS:
-                retry_after = float(response.headers.get("Retry-After", "1"))
-                await asyncio.sleep(min(retry_after, MAX_RETRY_AFTER))
-                continue
-            if status >= httpx.codes.INTERNAL_SERVER_ERROR:
-                await asyncio.sleep(0.5 * 2**attempt)
-                continue
-            raise ApiError(f"Schiphol API answered HTTP {status}", status)
+                pass  # Timeouts use the same backoff as 5xx responses.
+            else:
+                status = response.status_code
+                if status == httpx.codes.OK:
+                    return [normalize(record) for record in response.json().get("flights", [])]
+                if status in {
+                    httpx.codes.NO_CONTENT,
+                    httpx.codes.BAD_REQUEST,
+                    httpx.codes.NOT_FOUND,
+                }:
+                    return []
+                if status == httpx.codes.UNAUTHORIZED and not refreshed:
+                    self._tokens.invalidate()
+                    refreshed = True
+                    continue
+                if status == httpx.codes.TOO_MANY_REQUESTS:
+                    delay = _retry_delay(response)
+                elif status < httpx.codes.INTERNAL_SERVER_ERROR:
+                    raise ApiError(f"Schiphol API answered HTTP {status}", status)
+            if attempt + 1 < MAX_ATTEMPTS:
+                await asyncio.sleep(delay)
         raise ApiError("Schiphol API did not answer after retries")
+
+
+def _retry_delay(response: httpx.Response) -> float:
+    """Returns a capped delay, using one second for HTTP dates."""
+    try:
+        seconds = float(response.headers.get("Retry-After", "1"))
+    except ValueError:
+        return 1
+    return min(seconds, MAX_RETRY_AFTER) if seconds >= 0 else 1
 
 
 def _closest(flights: list[Flight], now: datetime) -> Flight:

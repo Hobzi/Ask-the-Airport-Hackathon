@@ -26,8 +26,8 @@ async def main() -> None:
     """Gets a token, sends one request and saves the answer."""
     if not config.schiphol_configured():
         sys.exit("Set SCHIPHOL_CLIENT_ID and SCHIPHOL_CLIENT_SECRET in .env")
-    params = (
-        {"flightName": sys.argv[1]} if len(sys.argv) > 1 else {"flightDirection": "D", "page": 0}
+    params: dict[str, str] = (
+        {"flightName": sys.argv[1]} if len(sys.argv) > 1 else {"flightDirection": "D", "page": "0"}
     )
     async with httpx.AsyncClient(timeout=20) as client:
         token = await TokenProvider(client).get()
