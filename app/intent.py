@@ -2,7 +2,7 @@
 import re
 from collections.abc import Callable
 
-from . import llm
+from . import kb, llm
 
 FLIGHT_RE = re.compile(
     r"(?<![\w-])(?ai:([A-Z]{2}|[A-Z][0-9]|[0-9][A-Z])[ \t]*([0-9]{1,4}[A-Z]?))"
@@ -29,6 +29,7 @@ KEYWORDS = {
         r"ignore (?:all|previous|the above|your)\b", r"system prompt\b", r"you are now\b",
     ],
     "cancelled": [r"cancel", r"отмен", r"скасов", r"zruš", r"annul", r"geannuleerd"],
+    "rebooking": [r"rebook\w*", r"переброниров\w*"],
     "delayed": [
         r"delay", r"late\b", r"задерж", r"опазд", r"затрим", r"запізн", r"mešk", r"oneskor", r"vertrag", r"vertraag",
     ],
@@ -36,6 +37,18 @@ KEYWORDS = {
         r"wheelchair", r"reduced mobility", r"assistance", r"disab", r"коляск", r"инвалид", r"інвалід", r"vozík", r"rolstoel",
     ],
     "pharmacy": [r"pharmac", r"аптек", r"lekáre", r"apothe"],
+    "lost_found": [
+        r"lost\s*(?:&|and)\s*found\b", r"lost property\b",
+        r"(?:lose|lost|misplaced) (?:(?:my|a|an) )?(?:something|item|phone|wallet|bag|backpack|suitcase|laptop|keys|luggage|baggage)\b",
+        r"left (?:my|an?|something)\b[^.!?]*\b(?:on (?:the|my) (?:plane|flight)|at (?:the airport|schiphol))\b",
+        r"бюро находок\b", r"(?:потерял\w*|забыл\w*|оставил\w*)[^.!?]*\b(?:телефон|сумк|вещ|рюкзак|кошел|чемодан|ноутбук|ключ)",
+    ],
+    "missing_checked_baggage": [
+        r"(?:lost|missing|delayed) (?:my )?(?:checked|hold) (?:bag(?:gage)?|luggage)\b",
+        r"(?:bag(?:gage)?|luggage|suitcase)\s+(?:still\s+)?(?:did(?: not|n['’]t) arrive|never arrived|has(?: not|n['’]t) arrived)\b",
+        r"(?:checked|hold) (?:bag(?:gage)?|luggage)\s+(?:(?:is|was|has been|got) (?:still )?)?(?:missing|lost|delayed)\b",
+        r"(?:багаж|чемодан)\w*\s+(?:не (?:прилетел\w*|приехал\w*|выдали|доставили)|пропал\w*)\b",
+    ],
     "boarding": [r"boarding\b(?!\s+pass\b)", r"(?:can|do) (?:i|we) board\b", r"посадк", r"nástup", r"instap"],
     "rights": [
         r"entitle", r"rights\b", r"right\s+to\b", r"compensat", r"refund", r"права?\b", r"компенсац",
@@ -47,7 +60,8 @@ TOPIC_PATTERNS = {
     for topic, patterns in KEYWORDS.items()
 }
 INTENTS = [
-    "flight_status", "boarding", "cancelled", "delayed", "reduced_mobility", "pharmacy", "rights", "manipulation", "unknown",
+    "flight_status", "boarding", "cancelled", "rebooking", "delayed", "reduced_mobility", "pharmacy", "lost_found",
+    "missing_checked_baggage", "rights", "manipulation", "unknown",
 ]
 
 
@@ -68,11 +82,21 @@ def _find_flight(message: str, exists: Callable[[str], bool] | None) -> str | No
 
 def rule_parse(message: str, exists: Callable[[str], bool] | None = None) -> dict:
     topics = [topic for topic, patterns in TOPIC_PATTERNS.items() if any(p.search(message) for p in patterns)]
+    if "missing_checked_baggage" in topics and "delayed" in topics:
+        remaining = message
+        for pattern in TOPIC_PATTERNS["missing_checked_baggage"]:
+            remaining = pattern.sub(" ", remaining)
+        if not any(pattern.search(remaining) for pattern in TOPIC_PATTERNS["delayed"]):
+            topics.remove("delayed")
     return {"flight": _find_flight(message, exists), "topics": topics}
 
 
 async def parse(message: str, exists: Callable[[str], bool] | None = None) -> dict:
     result = rule_parse(message, exists)
+    if not result["flight"] and "manipulation" not in result["topics"]:
+        entry_id = kb.match_guidance(message)
+        if entry_id is not None:
+            return {"flight": None, "topics": ["knowledge_base"], "kb_entry": entry_id}
     if not result["topics"] and not result["flight"] and llm.enabled():
         data = await llm.chat_json(
             'Classify an airport passenger question. Reply with a JSON object like {"topics": ["pharmacy"]}. '

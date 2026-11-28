@@ -23,8 +23,12 @@ With the app running in snapshot mode, try these questions in the browser.
 | Question | Check in the answer |
 |---|---|
 | When does boarding for KL0645 start? | Boarding at E18 and the published boarding time, with a synthetic-data label. |
-| My flight KL1234 was cancelled and I use a wheelchair. Where can I get help? | Airline and airport assistance steps, followed by sourced passenger rights. |
+| My flight KL1234 was cancelled and I use a wheelchair. Where can I get help? | Airport assistance, how to check for rebooking and where to find airline desks, followed by sourced passenger rights. |
 | Is there a pharmacy at the airport and when is it open? | Directions before and after security, 24/7 opening hours and a Schiphol source. |
+| I lost my phone at Schiphol. What should I do? | The Lost & Found desk near Arrivals and the online option after leaving the airport. |
+| Where can I store my luggage? | The location of Baggage Storage at Arrivals, with a Schiphol source. |
+| Can I take an empty water bottle through security? | Schiphol's guidance on empty drinking bottles, with its source. |
+| Where can I buy a train ticket at Schiphol? | Ticket purchase options from NS. |
 
 ## How it works
 ```
@@ -39,6 +43,7 @@ question → intent (rules first, LLM only if rules find nothing)
 - `app/intent.py` extracts flight numbers from the passenger's message, prefers matches found in the Schiphol cache and uses keyword rules with an optional LLM fallback for topics.
 - `data/laws.json` holds source-checked summaries for EU261 and Regulation 1107/2006. Only entries marked `verified: true` are shown as rights.
 - `data/zones.json` holds sourced Schiphol pharmacy and mobility assistance details, plus demo QR spot labels.
+- `data/kb/entries.jsonl` supplies sourced answers across all topics in the passenger knowledge base. The chat uses the recorded question examples and selected alternate phrasings. It accepts close word matches only for practical topics, with checks for scope and ambiguity. Validate the source registry and entries with `python scripts/validate_kb.py`.
 
 Uncertainty is shown, not hidden: unknown status codes, missing gate, unknown flight, unverified service data, stale or snapshot data.
 The assistant only reads data. It refuses requests to send money or act on someone's behalf.

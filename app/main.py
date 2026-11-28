@@ -34,6 +34,7 @@ class ChatIn(BaseModel):
 
 # Topics where the remembered flight is what the passenger means ("where do I go?", "is it delayed?").
 FLIGHT_TOPICS = {"flight_status", "boarding", "cancelled", "delayed", "rights", "reduced_mobility", "unknown"}
+LOST_PROPERTY_TOPICS = {"lost_found", "missing_checked_baggage"}
 FLIGHT_WORDS = re.compile(r"(?<!\w)(gate|board|check.?in|terminal|depart|my flight|flight|where do i go|"
                           r"рейс|гейт|выход|посадк|регистрац|вылет|куда (мне )?идти|політ|виліт|let\b|odlet)",
                           re.IGNORECASE)
@@ -41,6 +42,8 @@ FLIGHT_WORDS = re.compile(r"(?<!\w)(gate|board|check.?in|terminal|depart|my flig
 
 async def resolve_flight(body: ChatIn, parsed: dict) -> bool:
     """Fill parsed["flight"]. Returns True when it came from the browser's memory."""
+    if parsed.get("kb_entry"):
+        return False
     if not parsed.get("flight"):
         # "kl 1234" / "kl1234" (typed on a phone) is only trusted if the flight really exists.
         for code, strict in intent.flight_candidates(body.message)[:2]:
@@ -50,7 +53,8 @@ async def resolve_flight(body: ChatIn, parsed: dict) -> bool:
     from_memory = False
     remembered = (body.flight or "").replace(" ", "").upper()
     if not parsed.get("flight") and intent.FLIGHT_FULL.match(remembered):
-        if set(parsed["topics"]) & FLIGHT_TOPICS or FLIGHT_WORDS.search(body.message):
+        topics = set(parsed["topics"])
+        if topics & FLIGHT_TOPICS or (not topics & LOST_PROPERTY_TOPICS and FLIGHT_WORDS.search(body.message)):
             parsed["flight"], from_memory = remembered, True
     if parsed.get("flight"):
         await cache.ensure(parsed["flight"])  # cache hit or exactly one API request
