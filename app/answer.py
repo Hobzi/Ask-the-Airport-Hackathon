@@ -207,6 +207,10 @@ def compose(parsed: dict, spot_id: str | None = None) -> Answer:
                      "contact your airline directly.", airport.id, "info"), airport)
         return ans
 
+    if entry_id := parsed.get("kb_entry"):
+        text, source = kb.guidance(entry_id)
+        ans.add(Fact(text, source.id), source)
+
     disruption = _flight_facts(ans, flight, "boarding" in topics, freshness) if flight else None
     if "reduced_mobility" in topics:
         _service_fact(ans, "assistance")

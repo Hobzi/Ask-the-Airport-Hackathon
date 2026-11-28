@@ -2,7 +2,7 @@
 import re
 from collections.abc import Callable
 
-from . import llm
+from . import kb, llm
 
 FLIGHT_RE = re.compile(
     r"(?<![\w-])(?ai:([A-Z]{2}|[A-Z][0-9]|[0-9][A-Z])[ \t]*([0-9]{1,4}[A-Z]?))"
@@ -93,6 +93,10 @@ def rule_parse(message: str, exists: Callable[[str], bool] | None = None) -> dic
 
 async def parse(message: str, exists: Callable[[str], bool] | None = None) -> dict:
     result = rule_parse(message, exists)
+    if not result["flight"] and "manipulation" not in result["topics"]:
+        entry_id = kb.match_guidance(message)
+        if entry_id is not None:
+            return {"flight": None, "topics": ["knowledge_base"], "kb_entry": entry_id}
     if not result["topics"] and not result["flight"] and llm.enabled():
         data = await llm.chat_json(
             'Classify an airport passenger question. Reply with a JSON object like {"topics": ["pharmacy"]}. '

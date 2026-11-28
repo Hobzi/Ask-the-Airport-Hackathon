@@ -42,6 +42,8 @@ FLIGHT_WORDS = re.compile(r"(?<!\w)(gate|board|check.?in|terminal|depart|my flig
 
 async def resolve_flight(body: ChatIn, parsed: dict) -> bool:
     """Fill parsed["flight"]. Returns True when it came from the browser's memory."""
+    if parsed.get("kb_entry"):
+        return False
     if not parsed.get("flight"):
         # "kl 1234" / "kl1234" (typed on a phone) is only trusted if the flight really exists.
         for code, strict in intent.flight_candidates(body.message)[:2]:
