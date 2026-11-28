@@ -1,4 +1,7 @@
+"""FastAPI app: the chat page, the chat endpoint and a status endpoint."""
+
 import re
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -8,15 +11,31 @@ from pydantic import BaseModel, Field
 
 from app import config, intent, llm, validator
 from app.answer import compose
+from app.models import Answer, Intent
 from app.schiphol import cache
+
+MAX_MESSAGE_LENGTH = 1000
+LOOSE_FLIGHT_CANDIDATES = 2  # How many "kl 1234"-style tokens to check with the API.
+# Topics where the remembered flight is what the passenger means.
+FLIGHT_TOPICS = frozenset(
+    {"flight_status", "boarding", "cancelled", "delayed", "rights", "reduced_mobility"}
+)
+LOST_PROPERTY_TOPICS = frozenset({"lost_found", "missing_checked_baggage"})
+# Words that tie a question to the passenger's flight ("Where do I go?").
+FLIGHT_WORDS = re.compile(
+    r"(?<!\w)(?:gate|board|check.?in|terminal|depart|(?:my|the|our) flight|where do i go|"
+    r"рейс|гейт|выход|посадк|регистрац|вылет|куда (?:мне )?идти|політ|виліт|odlet)",
+    re.IGNORECASE,
+)
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    """Uses live flight data when keys are set, else the demo snapshot."""
     if config.schiphol_configured():
-        cache.start()  # live API, flights fetched on demand
+        cache.start()
     else:
-        cache.load_snapshot()  # synthetic data, labelled in the UI
+        cache.load_snapshot()
     yield
     await cache.close()
 
@@ -26,85 +45,105 @@ app.mount("/static", StaticFiles(directory=config.ROOT / "static"), name="static
 
 
 class ChatIn(BaseModel):
-    message: str = Field(max_length=1000)
+    """A passenger question sent by the chat page.
+
+    Attributes:
+        message: The question.
+        spot: The QR spot the passenger scanned, if any.
+        lang: The passenger's language, e.g. "uk"; None or "en" for English.
+        flight: The passenger's flight as remembered by the browser
+            (localStorage). The server stores nothing about passengers.
+    """
+
+    message: str = Field(max_length=MAX_MESSAGE_LENGTH)
     spot: str | None = None
-    lang: str | None = None  # e.g. "uk", "sk"; None or "en" = no translation
-    flight: str | None = (
-        None  # the passenger's flight remembered by the browser (localStorage), not by us
-    )
+    lang: str | None = None
+    flight: str | None = None
 
 
-# Topics where the remembered flight is what the passenger means ("where do I go?", "is it delayed?").
-FLIGHT_TOPICS = {
-    "flight_status",
-    "boarding",
-    "cancelled",
-    "delayed",
-    "rights",
-    "reduced_mobility",
-    "unknown",
-}
-LOST_PROPERTY_TOPICS = {"lost_found", "missing_checked_baggage"}
-FLIGHT_WORDS = re.compile(
-    r"(?<!\w)(gate|board|check.?in|terminal|depart|my flight|flight|where do i go|"
-    r"рейс|гейт|выход|посадк|регистрац|вылет|куда (мне )?идти|політ|виліт|let\b|odlet)",
-    re.IGNORECASE,
-)
+async def _flight_from_message(message: str) -> str | None:
+    """Returns a flight typed loosely ("kl 1234") if the API knows it."""
+    for code, strict in intent.flight_candidates(message)[:LOOSE_FLIGHT_CANDIDATES]:
+        if not strict and await cache.ensure(code):
+            return code
+    return None
 
 
-async def resolve_flight(body: ChatIn, parsed: dict) -> bool:
-    """Fill parsed["flight"]. Returns True when it came from the browser's memory."""
-    if parsed.get("kb_entry"):
+def _means_remembered_flight(parsed: Intent, message: str) -> bool:
+    """Whether a question without a flight number is about the passenger's flight."""
+    topics = set(parsed.topics)
+    if topics & FLIGHT_TOPICS:
+        return True
+    return not topics & LOST_PROPERTY_TOPICS and FLIGHT_WORDS.search(message) is not None
+
+
+async def resolve_flight(body: ChatIn, parsed: Intent) -> bool:
+    """Fills parsed.flight from the message or the browser's memory.
+
+    Returns:
+        True when the flight came from the browser's memory.
+    """
+    if parsed.kb_entries:
         return False
-    if not parsed.get("flight"):
-        # "kl 1234" / "kl1234" (typed on a phone) is only trusted if the flight really exists.
-        for code, strict in intent.flight_candidates(body.message)[:2]:
-            if not strict and await cache.ensure(code):
-                parsed["flight"] = code
-                break
+    if not parsed.flight:
+        parsed.flight = await _flight_from_message(body.message)
     from_memory = False
     remembered = (body.flight or "").replace(" ", "").upper()
-    if not parsed.get("flight") and intent.FLIGHT_FULL.match(remembered):
-        topics = set(parsed["topics"])
-        if topics & FLIGHT_TOPICS or (
-            not topics & LOST_PROPERTY_TOPICS and FLIGHT_WORDS.search(body.message)
-        ):
-            parsed["flight"], from_memory = remembered, True
-    if parsed.get("flight"):
-        await cache.ensure(parsed["flight"])  # cache hit or exactly one API request
-        if parsed["topics"] == ["unknown"]:
-            parsed["topics"] = ["flight_status"]
+    if (
+        not parsed.flight
+        and intent.FLIGHT_FULL.match(remembered)
+        and _means_remembered_flight(parsed, body.message)
+    ):
+        parsed.flight, from_memory = remembered, True
+    if parsed.flight:
+        await cache.ensure(parsed.flight)  # A cache hit, or exactly one API request.
+        if parsed.topics == ["unknown"]:
+            parsed.topics = ["flight_status"]
     return from_memory
 
 
+async def _translate(out: dict, ans: Answer, lang: str | None) -> None:
+    """Replaces the English text with a translation the validator accepts.
+
+    When there is no LLM, or the translation changes any number, code or
+    link, the verified English text stays.
+    """
+    if not lang or lang.startswith("en") or not llm.enabled():
+        return
+    lines = [ans.headline, *(fact.text for fact in ans.facts)]
+    translated = await llm.translate_lines(lines, lang)
+    if not translated or not validator.check_lines(lines, translated):
+        return
+    out["headline"] = translated[0]
+    for fact, text in zip(out["facts"], translated[1:], strict=True):
+        fact["text"] = text
+    out["translated"] = True
+
+
 @app.get("/")
-def index():
+def index() -> FileResponse:
+    """Serves the chat page."""
     return FileResponse(config.ROOT / "static" / "index.html")
 
 
 @app.get("/api/status")
-def status():
+def status() -> dict:
+    """Reports the flight data mode, API usage and whether an LLM is set."""
     return {"flights": cache.freshness(), "api_calls": cache.api_calls, "llm": llm.enabled()}
 
 
 @app.post("/api/chat")
-async def chat(body: ChatIn):
+async def chat(body: ChatIn) -> dict:
+    """Answers a passenger question from verifiable facts."""
     parsed = await intent.parse(body.message, cache.exists)
     from_memory = await resolve_flight(body, parsed)
     ans = compose(parsed, body.spot)
     out = ans.to_dict()
-    out["parsed"] = parsed
-    # The browser stores this and sends it back with the next question. Only real flights are remembered.
-    found = parsed.get("flight") and cache.get(parsed["flight"])
-    out["flight"] = parsed["flight"] if found else None
-    out["flight_from_memory"] = bool(from_memory and found)
+    out["parsed"] = parsed.to_dict()
+    # The browser stores the flight and sends it back; only real flights are remembered.
+    found = parsed.flight is not None and cache.get(parsed.flight) is not None
+    out["flight"] = parsed.flight if found else None
+    out["flight_from_memory"] = from_memory and found
     out["translated"] = False
-    if body.lang and not body.lang.startswith("en") and llm.enabled():
-        lines = [ans.headline] + [f.text for f in ans.facts]
-        tr = await llm.translate_lines(lines, body.lang)
-        if tr and validator.check_lines(lines, tr):  # otherwise keep the verified English text
-            out["headline"] = tr[0]
-            for f, t in zip(out["facts"], tr[1:]):
-                f["text"] = t
-            out["translated"] = True
+    await _translate(out, ans, body.lang)
     return out

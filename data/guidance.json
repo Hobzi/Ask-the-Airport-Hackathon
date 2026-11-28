@@ -1,0 +1,103 @@
+{
+  "_note": "Which knowledge base entries the chat shows for a recognised topic, and extra phrasings of questions. Entry ids must exist in data/kb/entries.jsonl (checked by tests/test_kb.py). A condition is shown before the entry's answer, e.g. 'If you are still at Schiphol, ...'.",
+  "topics": {
+    "rebooking": {
+      "entries": [
+        {"entry": "disruptions-schiphol-rebooking-check-001"},
+        {"entry": "disruptions-schiphol-rebooking-desk-001"},
+        {"entry": "disruptions-schiphol-service-desks-001"}
+      ]
+    },
+    "missing_checked_baggage": {
+      "headline": "Missing checked baggage",
+      "entries": [
+        {"entry": "lost_found-schiphol-checked-baggage-airline-001"}
+      ]
+    },
+    "lost_found": {
+      "headline": "Lost property at Schiphol",
+      "entries": [
+        {"entry": "lost_found-schiphol-still-at-airport-001", "condition": "If you are still at Schiphol"},
+        {"entry": "lost_found-schiphol-kelderplein-001"},
+        {"entry": "lost_found-schiphol-left-airport-001", "condition": "If you have already left the airport"},
+        {"entry": "lost_found-schiphol-checked-baggage-airline-001"}
+      ]
+    }
+  },
+  "question_aliases": {
+    "checkin-schiphol-arrival-advice-001": [
+      "How early should I get to the airport?",
+      "За сколько приезжать в аэропорт?"
+    ],
+    "facilities-schiphol-wifi-connect-001": [
+      "How do I connect to Wi-Fi?",
+      "Как подключиться к Wi-Fi?",
+      "Как подключиться к вайфаю?"
+    ],
+    "facilities-schiphol-powerbank-location-001": [
+      "Where is the powerbank station?",
+      "Can I find a powerbank station?",
+      "Where can I charge my phone?",
+      "Где взять пауэрбанк в Схипхоле?"
+    ],
+    "baggage-schiphol-storage-location-001": [
+      "Where can I leave my luggage?",
+      "Where can I store my luggage?",
+      "Где камера хранения?"
+    ],
+    "transport-train-ticket-purchase-005": [
+      "Where can I buy a train ticket at Schiphol?",
+      "Где купить билет на поезд в Схипхоле?"
+    ],
+    "parking-schiphol-p1-address-001": [
+      "Where is P1 parking?",
+      "What is the address of Schiphol P1 parking?",
+      "Где находится парковка P1?"
+    ],
+    "parking-schiphol-p6-reservation-001": [
+      "Do I need to book P6 Valet parking?",
+      "Нужно ли бронировать парковку P6 Valet?"
+    ],
+    "parking-schiphol-p3-shuttle-001": [
+      "How often does the P3 Long Term Sheltered shuttle run?",
+      "Есть ли шаттл с крытой парковки P3?"
+    ],
+    "transport-schiphol-taxi-rank-001": [
+      "Where can I get a taxi at Schiphol?",
+      "Where is the taxi rank?",
+      "Где стоянка такси в Схипхоле?"
+    ],
+    "transport-schiphol-taxi-app-pickup-001": [
+      "Where do I pick up my Uber at Schiphol?",
+      "Where is the Bolt pickup point?",
+      "Где сесть в Uber в Схипхоле?",
+      "Где посадка в Bolt?"
+    ],
+    "transport-schiphol-ticket-machines-001": [
+      "Where are the public transport ticket machines?",
+      "Где автоматы по продаже билетов на транспорт?"
+    ],
+    "transport-schiphol-amsterdam-bus-001": [
+      "Which bus goes from Schiphol to Amsterdam?",
+      "Is there a night bus from Schiphol to Amsterdam?",
+      "Is there a bus to the city centre?",
+      "Какой автобус едет из Схипхола в Амстердам?",
+      "Есть ли ночной автобус из Схипхола в Амстердам?"
+    ],
+    "passenger_rights-sturgeon-arrival-threshold-001": [
+      "How is the 3-hour delay measured under Sturgeon?"
+    ],
+    "security-schiphol-liquid-packing-001": [
+      "Can I take liquids through security?",
+      "Can I bring liquids in my hand luggage?"
+    ],
+    "security-schiphol-empty-drinking-bottle-001": [
+      "Can I take an empty water bottle through security?",
+      "Можно ли пронести пустую бутылку через досмотр?"
+    ],
+    "passport_schengen-visa-depends-on-trip-012": [
+      "Do I need a visa for the Netherlands?",
+      "Нужна ли мне виза в Нидерланды?"
+    ]
+  }
+}

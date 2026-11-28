@@ -1,3 +1,5 @@
+"""Settings from environment variables and the optional .env file."""
+
 import os
 from pathlib import Path
 

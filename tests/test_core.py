@@ -1,17 +1,13 @@
+import dataclasses
 import json
+from datetime import datetime
 
 import pytest
-from fastapi.testclient import TestClient
 
 from app import intent, kb, llm, validator
 from app.answer import compose
-from app.main import app
+from app.models import Intent
 from app.schiphol import cache, primary_status
-
-
-@pytest.fixture(autouse=True)
-def snapshot():
-    cache.load_snapshot()
 
 
 def kinds(ans):
@@ -26,7 +22,7 @@ def test_priority_picks_most_important_status():
 def test_unknown_status_is_reported_not_guessed():
     code, unknown = primary_status(["ZZZ"], "D")
     assert code is None and unknown == ["ZZZ"]
-    ans = compose({"topics": ["flight_status"], "flight": "XX0001"})
+    ans = compose(Intent(topics=["flight_status"], flight="XX0001"))
     assert "uncertainty" in kinds(ans)
 
 
@@ -44,7 +40,7 @@ def test_every_fact_has_a_source():
 
 
 def test_unknown_flight_is_uncertain():
-    ans = compose({"topics": ["flight_status"], "flight": "ZZ9999"})
+    ans = compose(Intent(topics=["flight_status"], flight="ZZ9999"))
     assert kinds(ans) == ["uncertainty"]
 
 
@@ -71,20 +67,13 @@ def test_money_request_is_refused():
         ("Send me flight information for KL0645", "KL0645", ["flight_status"]),
     ],
 )
-def test_chat_resolves_flight_and_topics_from_message(monkeypatch, message, flight, topics):
+def test_chat_resolves_flight_and_topics_from_message(monkeypatch, ask, message, flight, topics):
     monkeypatch.setattr(llm, "enabled", lambda: False)
-    response = TestClient(app).post("/api/chat", json={"message": message})
-
-    assert response.status_code == 200
-    assert response.json()["parsed"] == {"flight": flight, "topics": topics}
+    assert ask(message)["parsed"] == {"flight": flight, "topics": topics}
 
 
-def test_chat_shows_sourced_pharmacy_directions_and_hours():
-    response = TestClient(app).post(
-        "/api/chat", json={"message": "Where is the pharmacy?", "spot": "pier-d"}
-    )
-    assert response.status_code == 200
-    result = response.json()
+def test_chat_shows_sourced_pharmacy_directions_and_hours(ask):
+    result = ask("Where is the pharmacy?", spot="pier-d")
     pharmacy = [fact["text"] for fact in result["facts"] if fact["source_id"] == "svc-pharmacy"]
     assert "Departure Hall 2" in pharmacy[0] and "Lounge 2" in pharmacy[0]
     assert pharmacy[1] == "Opening hours: 24/7."
@@ -95,12 +84,8 @@ def test_chat_shows_sourced_pharmacy_directions_and_hours():
 
 
 @pytest.mark.parametrize("flight", ["", " KL1234"])
-def test_chat_gives_cancellation_assistance_before_legal_details(flight):
-    message = f"My flight{flight} was cancelled and I use a wheelchair. Where can I get help?"
-    response = TestClient(app).post("/api/chat", json={"message": message})
-
-    assert response.status_code == 200
-    result = response.json()
+def test_chat_gives_cancellation_assistance_before_legal_details(ask, flight):
+    result = ask(f"My flight{flight} was cancelled and I use a wheelchair. Where can I get help?")
     facts = result["facts"]
     assistance = next(i for i, fact in enumerate(facts) if fact["source_id"] == "svc-assistance")
     assert "check-in desk" in facts[assistance]["text"]
@@ -123,12 +108,8 @@ def test_chat_gives_cancellation_assistance_before_legal_details(flight):
         assert all(fact["source_id"] != "schiphol" for fact in facts)
 
 
-def test_chat_can_explain_rebooking_without_a_flight_number():
-    result = (
-        TestClient(app)
-        .post("/api/chat", json={"message": "What if I cannot rebook online?"})
-        .json()
-    )
+def test_chat_can_explain_rebooking_without_a_flight_number(ask):
+    result = ask("What if I cannot rebook online?")
 
     assert result["parsed"]["flight"] is None
     assert any("go to the airline desk" in fact["text"] for fact in result["facts"])
@@ -138,11 +119,9 @@ def test_chat_can_explain_rebooking_without_a_flight_number():
 @pytest.mark.parametrize(
     "message", ["I left my phone on my flight", "Я потерял телефон в аэропорту"]
 )
-def test_chat_shows_lost_property_options_with_one_official_source(message):
-    response = TestClient(app).post("/api/chat", json={"message": message, "flight": "KL1234"})
+def test_chat_shows_lost_property_options_with_one_official_source(ask, message):
+    result = ask(message, flight="KL1234")
 
-    assert response.status_code == 200
-    result = response.json()
     assert result["flight"] is None and not result["flight_from_memory"]
     assert result["headline"] == "Lost property at Schiphol"
     (source,) = result["sources"]
@@ -158,11 +137,9 @@ def test_chat_shows_lost_property_options_with_one_official_source(message):
 
 
 @pytest.mark.parametrize("message", ["My suitcase didn't arrive", "My checked baggage is delayed"])
-def test_chat_directs_missing_checked_baggage_to_the_airline(message):
-    response = TestClient(app).post("/api/chat", json={"message": message, "flight": "KL1234"})
+def test_chat_directs_missing_checked_baggage_to_the_airline(ask, message):
+    result = ask(message, flight="KL1234")
 
-    assert response.status_code == 200
-    result = response.json()
     assert result["parsed"] == {"flight": None, "topics": ["missing_checked_baggage"]}
     (fact,) = result["facts"]
     assert "contact your airline" in fact["text"]
@@ -186,7 +163,7 @@ def test_unverified_law_and_service_text_are_withheld(monkeypatch):
 
 
 def test_missing_gate_produces_a_check_screens_message(monkeypatch):
-    flight = dict(cache.get("KL0645"), gate=None, statuses=["GCL"])
+    flight = dataclasses.replace(cache.get("KL0645"), gate=None, statuses=("GCL",))
     monkeypatch.setattr(cache, "get", lambda flight_no: flight)
     answer = compose(intent.rule_parse("KL0645"))
 
@@ -205,12 +182,9 @@ def test_missing_gate_produces_a_check_screens_message(monkeypatch):
         ("When does boarding start?", "Enter the flight number from your boarding pass"),
     ],
 )
-def test_chat_answers_boarding_questions(monkeypatch, message, expected):
+def test_chat_answers_boarding_questions(monkeypatch, ask, message, expected):
     monkeypatch.setattr(llm, "enabled", lambda: False)
-    response = TestClient(app).post("/api/chat", json={"message": message})
-
-    assert response.status_code == 200
-    assert any(expected in fact["text"] for fact in response.json()["facts"])
+    assert any(expected in fact["text"] for fact in ask(message)["facts"])
 
 
 def test_gate_change_keeps_the_delay_and_its_source():
@@ -227,7 +201,7 @@ def test_gate_change_keeps_the_delay_and_its_source():
 
 def test_stale_gate_closing_points_to_live_screens(monkeypatch):
     freshness = dict(cache.freshness(), mode="stale")
-    flight = dict(cache.get("KL0645"), statuses=["GCL"])
+    flight = dataclasses.replace(cache.get("KL0645"), statuses=("GCL",))
     monkeypatch.setattr(cache, "freshness", lambda *args: freshness)
     monkeypatch.setattr(cache, "get", lambda flight_no: flight)
     answer = compose(intent.rule_parse("KL0645"))
@@ -240,17 +214,20 @@ def test_stale_gate_closing_points_to_live_screens(monkeypatch):
 
 
 def test_arrival_tomorrow_reports_a_later_landing(monkeypatch):
-    landing = "2026-11-29T01:00:00+01:00"
-    flight = dict(cache.get("KL1999"), statuses=["TOM"], estimated=landing, actual=None)
+    landing = datetime.fromisoformat("2026-11-29T01:00:00+01:00")
+    flight = dataclasses.replace(
+        cache.get("KL1999"), statuses=("TOM",), estimated=landing, actual=None
+    )
     monkeypatch.setattr(cache, "get", lambda flight_no: flight)
     answer = compose(intent.rule_parse("KL1999"))
 
-    assert any(fact.text == f"Expected landing: {landing}." for fact in answer.facts)
+    assert any(fact.text == "Expected landing: 01:00 (29 Nov)." for fact in answer.facts)
     assert all("departure" not in fact.text for fact in answer.facts)
 
 
 def test_cancelled_flight_does_not_publish_old_boarding_time(monkeypatch):
-    flight = dict(cache.get("KL1234"), boarding_time="2026-11-28T13:35:00+01:00")
+    boarding = datetime.fromisoformat("2026-11-28T13:35:00+01:00")
+    flight = dataclasses.replace(cache.get("KL1234"), boarding_time=boarding)
     monkeypatch.setattr(cache, "get", lambda flight_no: flight)
     answer = compose(intent.rule_parse("When does boarding for KL1234 start?"))
 
@@ -281,6 +258,14 @@ def test_validator_requires_all_literal_values_in_order(original, translation):
     assert not validator.same_facts(original, translation)
 
 
+def _fake_llm(monkeypatch, reply):
+    async def complete(*_args, **_kwargs):
+        return json.dumps(reply)
+
+    monkeypatch.setattr(llm, "enabled", lambda: True)
+    monkeypatch.setattr(llm, "_complete", complete)
+
+
 @pytest.mark.parametrize(
     ("reply", "topics"),
     [
@@ -290,15 +275,9 @@ def test_validator_requires_all_literal_values_in_order(original, translation):
         ({"topics": ["pharmacy", {}, "invalid", "pharmacy"], "flight": "KL1234"}, ["pharmacy"]),
     ],
 )
-def test_chat_validates_llm_intent(monkeypatch, reply, topics):
-    async def complete(*args, **kwargs):
-        return json.dumps(reply)
-
-    monkeypatch.setattr(llm, "enabled", lambda: True)
-    monkeypatch.setattr(llm, "_complete", complete)
-    response = TestClient(app).post("/api/chat", json={"message": "Où trouver une officine ?"})
-    assert response.status_code == 200
-    assert response.json()["parsed"] == {"flight": None, "topics": topics}
+def test_chat_validates_llm_intent(monkeypatch, ask, reply, topics):
+    _fake_llm(monkeypatch, reply)
+    assert ask("Où trouver une officine ?")["parsed"] == {"flight": None, "topics": topics}
 
 
 @pytest.mark.parametrize(
@@ -343,18 +322,11 @@ def test_chat_validates_llm_intent(monkeypatch, reply, topics):
     ],
 )
 def test_chat_preserves_sources_and_falls_back_on_invalid_translation(
-    monkeypatch, reply, translated
+    monkeypatch, ask, reply, translated
 ):
-    async def complete(*args, **kwargs):
-        return json.dumps(reply)
-
-    monkeypatch.setattr(llm, "enabled", lambda: True)
-    monkeypatch.setattr(llm, "_complete", complete)
-    client = TestClient(app)
-    baseline = client.post("/api/chat", json={"message": "KL0645"}).json()
-    response = client.post("/api/chat", json={"message": "KL0645", "lang": "ru"})
-    assert response.status_code == 200
-    result = response.json()
+    _fake_llm(monkeypatch, reply)
+    baseline = ask("KL0645")
+    result = ask("KL0645", lang="ru")
     assert result["translated"] is translated
     if translated:
         assert [result["headline"], *(fact["text"] for fact in result["facts"])] == reply["lines"]

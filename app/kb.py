@@ -1,228 +1,257 @@
+"""Static knowledge: passenger rights, airport services and the knowledge base.
+
+Knowledge base entries (data/kb/entries.jsonl) hold sourced answers with
+example questions. A passenger question is matched to an entry in two
+steps:
+
+1. Exact match with an example question or an alias from
+   data/guidance.json (after normalising case, punctuation and courtesy
+   words).
+2. Scored match, only when the rules in app.intent found no topic: the
+   important words of the question must be covered by the examples of
+   one entry, clearly better than by any other entry. Rare words weigh
+   more than common ones. Only practical topics are matched this way;
+   passenger rights and entry requirements need an exact example.
+
+Callers must not modify the dicts returned by the cached loaders.
+"""
+
 import json
+import math
 import re
-from functools import lru_cache
+from collections import Counter
+from functools import cache
 
 from app import config
 from app.models import Source
 
-QUESTION_ALIASES = {
-    "checkin-schiphol-arrival-advice-001": (
-        "How early should I get to the airport?",
-        "За сколько приезжать в аэропорт?",
-    ),
-    "facilities-schiphol-wifi-connect-001": (
-        "How do I connect to Wi-Fi?",
-        "Как подключиться к Wi-Fi?",
-        "Как подключиться к вайфаю?",
-    ),
-    "facilities-schiphol-powerbank-location-001": (
-        "Where is the powerbank station?",
-        "Can I find a powerbank station?",
-        "Где взять пауэрбанк в Схипхоле?",
-    ),
-    "baggage-schiphol-storage-location-001": (
-        "Where can I leave my luggage?",
-        "Where can I store my luggage?",
-        "Где камера хранения?",
-    ),
-    "transport-train-ticket-purchase-005": (
-        "Where can I buy a train ticket at Schiphol?",
-        "Где купить билет на поезд в Схипхоле?",
-    ),
-    "parking-schiphol-p1-address-001": (
-        "Where is P1 parking?",
-        "What is the address of Schiphol P1 parking?",
-        "Где находится парковка P1?",
-    ),
-    "parking-schiphol-p6-reservation-001": (
-        "Do I need to book P6 Valet parking?",
-        "Нужно ли бронировать парковку P6 Valet?",
-    ),
-    "parking-schiphol-p3-shuttle-001": (
-        "How often does the P3 Long Term Sheltered shuttle run?",
-        "Есть ли шаттл с крытой парковки P3?",
-    ),
-    "transport-schiphol-taxi-rank-001": (
-        "Where can I get a taxi at Schiphol?",
-        "Where is the taxi rank?",
-        "Где стоянка такси в Схипхоле?",
-    ),
-    "transport-schiphol-taxi-app-pickup-001": (
-        "Where do I pick up my Uber at Schiphol?",
-        "Where is the Bolt pickup point?",
-        "Где сесть в Uber в Схипхоле?",
-        "Где посадка в Bolt?",
-    ),
-    "transport-schiphol-ticket-machines-001": (
-        "Where are the public transport ticket machines?",
-        "Где автоматы по продаже билетов на транспорт?",
-    ),
-    "transport-schiphol-amsterdam-bus-001": (
-        "Which bus goes from Schiphol to Amsterdam?",
-        "Is there a night bus from Schiphol to Amsterdam?",
-        "Какой автобус едет из Схипхола в Амстердам?",
-        "Есть ли ночной автобус из Схипхола в Амстердам?",
-    ),
-    "passenger_rights-sturgeon-arrival-threshold-001": (
-        "How is the 3-hour delay measured under Sturgeon?",
-    ),
-    "security-schiphol-empty-drinking-bottle-001": (
-        "Can I take an empty water bottle through security?",
-        "Можно ли пронести пустую бутылку через досмотр?",
-    ),
-    "passport_schengen-visa-depends-on-trip-012": (
-        "Do I need a visa for the Netherlands?",
-        "Нужна ли мне виза в Нидерланды?",
-    ),
-}
-QUESTION_WORD = re.compile(r"[^\W_]+(?:'[^\W_]+)?")
-COURTESY_WORDS = {"please", "thanks", "пожалуйста", "спасибо"}
-QUESTION_FILLER = {
-    "a",
-    "an",
-    "the",
-    "i",
-    "my",
-    "me",
-    "you",
-    "your",
-    "is",
-    "are",
-    "was",
-    "do",
-    "does",
-    "can",
-    "could",
-    "at",
-    "in",
-    "of",
-    "on",
-    "to",
-    "for",
-    "and",
-    "schiphol",
-    "airport",
-}
-QUESTION_QUALIFIERS = {
-    "after",
-    "before",
-    "cabin",
-    "checked",
-    "empty",
-    "full",
-    "hold",
-    "inside",
-    "large",
-    "larger",
-    "less",
-    "more",
-    "never",
-    "no",
-    "non",
-    "not",
-    "only",
-    "outside",
-    "smaller",
-    "under",
-    "with",
-    "without",
-}
-# Loose matches are limited to practical questions. Rights, entry requirements and similar rules use explicit examples.
-PARAPHRASE_TOPICS = {"baggage", "checkin", "facilities", "lost_found"}
+_WORD = re.compile(r"[^\W_]+(?:'[^\W_]+)?")
+_COURTESY = frozenset({"please", "thanks", "пожалуйста", "спасибо"})
+# Words that carry no meaning for matching.
+_STOPWORDS = frozenset(
+    ["a", "an", "the", "i", "my", "me", "you", "your", "we", "our", "us", "it", "this", "that", "there", "here", "is", "are", "was", "be", "am", "do", "does", "did", "can", "could", "should", "must", "will", "would", "have", "has", "had", "need", "get", "go", "take", "bring", "find", "how", "what", "where", "when", "which", "who", "why", "any", "some", "much", "many", "at", "in", "of", "on", "to", "for", "and", "or", "by", "from", "through", "via", "if", "so", "just", "also", "now", "schiphol", "airport"]
+)
+# Words that change the meaning of a question; a match must contain them too.
+_QUALIFIERS = frozenset(
+    ["after", "before", "cabin", "checked", "empty", "full", "hold", "inside", "large", "larger", "less", "more", "never", "no", "non", "not", "only", "outside", "smaller", "under", "with", "without"]
+)
+# Topics that may be matched by score. Rights, entry requirements and similar
+# rules need an exact example question.
+SCORED_TOPICS = frozenset(
+    {
+        "baggage",
+        "checkin",
+        "facilities",
+        "lost_found",
+        "parking",
+        "security",
+        "transfer",
+        "transport",
+    }
+)
+MIN_COVERAGE = 0.75  # Share of the question's word weight an entry must cover.
+MIN_MARGIN = 0.15  # Lead the best entry needs over the second best.
+MAX_SINGLE_WORD_ENTRIES = 3  # A one-word question must point to at most this many entries.
+_STEM_SUFFIXES = (("ies", "y"), ("ing", ""), ("es", ""), ("s", ""))
+_MIN_STEM = 3
 
 
-@lru_cache
+# ---------- loaders ----------
+
+
+def _read_json(name: str) -> dict:
+    return json.loads((config.DATA / name).read_text(encoding="utf-8"))
+
+
+@cache
 def laws() -> dict:
-    return json.loads((config.DATA / "laws.json").read_text(encoding="utf-8"))
+    """Returns data/laws.json: summaries of EU261 and Regulation 1107/2006."""
+    return _read_json("laws.json")
 
 
-@lru_cache
+@cache
 def zones() -> dict:
-    return json.loads((config.DATA / "zones.json").read_text(encoding="utf-8"))
+    """Returns data/zones.json: the airport, QR spots and airport services."""
+    return _read_json("zones.json")
 
 
-@lru_cache
+@cache
+def _guidance_config() -> dict:
+    return _read_json("guidance.json")
+
+
+@cache
 def _entries_by_id() -> dict[str, dict]:
     with (config.DATA / "kb" / "entries.jsonl").open(encoding="utf-8") as file:
         entries = (json.loads(line) for line in file if line.strip())
         return {entry["id"]: entry for entry in entries}
 
 
-def _question_key(text: str) -> tuple[str, ...]:
+@cache
+def _articles_by_id() -> dict[str, dict]:
+    return {article["id"]: article for article in laws()["articles"]}
+
+
+# ---------- text normalisation ----------
+
+
+def _words(text: str) -> tuple[str, ...]:
+    """Splits a question into lower-case words without courtesy words."""
     text = re.sub(r"\bwi[\s-]+fi\b", "wifi", text.casefold().replace("’", "'"))
     text = re.sub(r"\bcheck[\s-]+in\b", "checkin", text)
-    return tuple(word for word in QUESTION_WORD.findall(text) if word not in COURTESY_WORDS)
+    return tuple(word for word in _WORD.findall(text) if word not in _COURTESY)
 
 
-@lru_cache
-def _question_index() -> dict[tuple[str, ...], set[str]]:
-    index: dict[tuple[str, ...], set[str]] = {}
-    for entry_id, entry in _entries_by_id().items():
-        questions = (*entry["question_examples"], *QUESTION_ALIASES.get(entry_id, ()))
-        for question in questions:
-            index.setdefault(_question_key(question), set()).add(entry_id)
-    return index
+def _stem(word: str) -> str:
+    """Strips a common English ending, so "buses" and "bus" compare equal."""
+    for suffix, replacement in _STEM_SUFFIXES:
+        if word.endswith(suffix) and len(word) - len(suffix) >= _MIN_STEM:
+            return word[: -len(suffix)] + replacement
+    return word
 
 
-def _qualifiers(words: set[str]) -> set[str]:
-    return {
+def _content(words: tuple[str, ...]) -> frozenset[str]:
+    """Returns the stems of the meaningful words."""
+    return frozenset(_stem(word) for word in words if word not in _STOPWORDS)
+
+
+def _qualifiers(words: tuple[str, ...]) -> frozenset[str]:
+    """Returns words that change the meaning: negations, sizes, numbers."""
+    return frozenset(
         word
         for word in words
-        if word in QUESTION_QUALIFIERS or word.endswith("n't") or re.search(r"\d", word)
-    }
-
-
-def match_guidance(message: str) -> str | None:
-    key = _question_key(message)
-    index = _question_index()
-    if key in index:
-        ids = index[key]
-        return next(iter(ids)) if len(ids) == 1 else None
-
-    words = set(key) - QUESTION_FILLER
-    if len(words) < 3:
-        return None
-    qualifiers = _qualifiers(words)
-    scores: dict[str, float] = {}
-    for example, ids in index.items():
-        example_words = set(example) - QUESTION_FILLER
-        # Require every meaningful word in the question to occur in the example.
-        if not words <= example_words or _qualifiers(example_words) != qualifiers:
-            continue
-        score = len(words) / len(example_words)
-        if score >= 0.8:
-            for entry_id in ids:
-                if _entries_by_id()[entry_id]["topic"] in PARAPHRASE_TOPICS:
-                    scores[entry_id] = max(scores.get(entry_id, 0), score)
-
-    ranked = sorted(scores, key=scores.__getitem__, reverse=True)
-    if ranked and (len(ranked) == 1 or scores[ranked[0]] - scores[ranked[1]] >= 0.1):
-        return ranked[0]
-    return None
-
-
-def guidance(entry_id: str) -> tuple[str, Source]:
-    entry = _entries_by_id()[entry_id]
-    url = entry["source_url"]
-    return entry["answer"], Source(
-        id=f"kb:{url}", title=entry["source_title"], url=url, fetched_at=entry["retrieved_at"]
+        if word in _QUALIFIERS or word.endswith("n't") or any(c.isdigit() for c in word)
     )
 
 
+# ---------- indexes ----------
+
+
+def _example_questions(entry_id: str) -> tuple[str, ...]:
+    aliases = _guidance_config()["question_aliases"].get(entry_id, ())
+    return (*_entries_by_id()[entry_id]["question_examples"], *aliases)
+
+
+@cache
+def _exact_index() -> dict[tuple[str, ...], frozenset[str]]:
+    index: dict[tuple[str, ...], set[str]] = {}
+    for entry_id in _entries_by_id():
+        for question in _example_questions(entry_id):
+            index.setdefault(_words(question), set()).add(entry_id)
+    return {key: frozenset(ids) for key, ids in index.items()}
+
+
+@cache
+def _scored_index() -> tuple[dict[str, frozenset[str]], dict[str, frozenset[str]], Counter]:
+    """Returns (stems per entry, qualifiers per entry, entries per stem)."""
+    stems: dict[str, frozenset[str]] = {}
+    qualifiers: dict[str, frozenset[str]] = {}
+    for entry_id, entry in _entries_by_id().items():
+        if entry["topic"] not in SCORED_TOPICS:
+            continue
+        words = tuple(w for q in _example_questions(entry_id) for w in _words(q))
+        stems[entry_id] = _content(words)
+        qualifiers[entry_id] = _qualifiers(words)
+    frequency = Counter(stem for entry_stems in stems.values() for stem in entry_stems)
+    return stems, qualifiers, frequency
+
+
+# ---------- matching ----------
+
+
+def match_guidance(message: str, *, scored: bool = True) -> tuple[str, ...]:
+    """Finds the knowledge base entries that answer a question.
+
+    Args:
+        message: The passenger's question.
+        scored: Whether to try the scored match after the exact match.
+            The caller disables it when the rules already found a topic.
+
+    Returns:
+        One entry id; two ids of the same topic when both fit equally
+        well (e.g. the taxi rank and the ride-hailing pickup point); or an
+        empty tuple when no entry answers the question clearly.
+    """
+    words = _words(message)
+    ids = _exact_index().get(words)
+    if ids is not None:
+        return tuple(ids) if len(ids) == 1 else ()
+    return _scored_match(words) if scored else ()
+
+
+def _scored_match(words: tuple[str, ...]) -> tuple[str, ...]:
+    stems, qualifiers, frequency = _scored_index()
+    known = {stem for stem in _content(words) if stem in frequency}
+    if not known:
+        return ()
+    if len(known) == 1 and frequency[next(iter(known))] > MAX_SINGLE_WORD_ENTRIES:
+        return ()  # One common word, e.g. "transfer", is too vague.
+    entries = len(stems)
+    weight = {stem: math.log(1 + entries / frequency[stem]) for stem in known}
+    total = sum(weight.values())
+    asked = _qualifiers(words)
+    scores = {
+        entry_id: sum(weight[stem] for stem in known & entry_stems) / total
+        for entry_id, entry_stems in stems.items()
+        if asked <= qualifiers[entry_id]
+    }
+    ranked = sorted(scores, key=scores.__getitem__, reverse=True)
+    best = ranked[0] if ranked else None
+    if best is None or scores[best] < MIN_COVERAGE:
+        return ()
+    close = [entry_id for entry_id in ranked if scores[best] - scores[entry_id] < MIN_MARGIN]
+    if len(close) == 1:
+        return (best,)
+    topics = {_entries_by_id()[entry_id]["topic"] for entry_id in close}
+    if len(close) == 2 and len(topics) == 1:  # noqa: PLR2004 - "one or two" is the rule.
+        return tuple(close)
+    return ()  # Several entries or topics fit equally well: do not guess.
+
+
+# ---------- answers ----------
+
+
+def guidance(entry_id: str) -> tuple[str, Source]:
+    """Returns the answer of a knowledge base entry and its source."""
+    entry = _entries_by_id()[entry_id]
+    url = entry["source_url"]
+    source = Source(
+        id=f"kb:{url}", title=entry["source_title"], url=url, fetched_at=entry["retrieved_at"]
+    )
+    return entry["answer"], source
+
+
+def guidance_plan(topic: str) -> dict | None:
+    """Returns which entries to show for a recognised topic, if configured.
+
+    Returns:
+        A dict with "entries" (a list of {"entry", optional "condition"})
+        and an optional "headline", or None for topics without a plan.
+    """
+    return _guidance_config()["topics"].get(topic)
+
+
+def entry_ids() -> frozenset[str]:
+    """Returns the ids of all knowledge base entries."""
+    return frozenset(_entries_by_id())
+
+
 def articles_for(intent: str) -> list[dict]:
-    data = laws()
-    by_id = {a["id"]: a for a in data["articles"]}
-    return [by_id[i] for i in data["intent_articles"].get(intent, [])]
+    """Returns the law articles to show for an intent, e.g. "cancelled"."""
+    return [_articles_by_id()[i] for i in laws()["intent_articles"].get(intent, [])]
 
 
 def law_source(article: dict) -> Source:
-    s = laws()["sources"][article["source"]]
-    return Source(id=article["source"], title=s["title"], url=s["url"])
+    """Returns the source (regulation or ruling) of a law article."""
+    source = laws()["sources"][article["source"]]
+    return Source(id=article["source"], title=source["title"], url=source["url"])
 
 
 def service(service_id: str) -> dict | None:
+    """Returns an airport service from data/zones.json, e.g. "pharmacy"."""
     return next((s for s in zones()["services"] if s["id"] == service_id), None)
 
 
 def spot(spot_id: str | None) -> dict | None:
+    """Returns the QR spot a passenger scanned, if known."""
     return zones()["spots"].get(spot_id or "")

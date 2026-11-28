@@ -1,4 +1,9 @@
-"""Check that each translated line preserves the source's literal fact values."""
+"""Checks that a translated line keeps the literal fact values of the original.
+
+Numbers, times, dates, codes, URLs and currency signs must appear in the
+translation exactly as in the original, in the same order. The check
+covers literal values only, not the meaning of the words around them.
+"""
 
 import re
 
@@ -17,14 +22,17 @@ TOKEN_RE = re.compile(
 
 
 def tokens(text: str) -> list[str]:
+    """Returns the literal values of a line, in order."""
     return TOKEN_RE.findall(text)
 
 
 def same_facts(original: str, generated: str) -> bool:
+    """Whether a non-empty translation keeps all literal values in order."""
     return bool(generated.strip()) and tokens(generated) == tokens(original)
 
 
 def check_lines(originals: list[str], generated: list[str]) -> bool:
+    """Whether every translated line keeps the values of its original."""
     return len(originals) == len(generated) and all(
-        same_facts(o, g) for o, g in zip(originals, generated)
+        same_facts(original, line) for original, line in zip(originals, generated, strict=True)
     )
