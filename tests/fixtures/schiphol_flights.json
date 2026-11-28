@@ -1,0 +1,577 @@
+{
+ "_note": "Real Schiphol Public Flight API v4 response (trimmed), captured for offline tests.",
+ "flights": [
+  {
+   "lastUpdatedAt": "2026-11-28T06:18:39.224+01:00",
+   "actualOffBlockTime": "2026-11-28T05:46:44.000+01:00",
+   "aircraftRegistration": "PHHZI",
+   "aircraftType": {
+    "iataMain": "737",
+    "iataSub": "73H"
+   },
+   "checkinAllocations": {
+    "checkinAllocations": [
+     {
+      "endTime": "2026-11-28T04:55:00.000+01:00",
+      "rows": {
+       "rows": [
+        {
+         "position": "2",
+         "desks": {
+          "desks": [
+           {
+            "position": 1
+           },
+           {
+            "position": 2
+           },
+           {
+            "position": 3
+           },
+           {
+            "position": 4
+           },
+           {
+            "position": 5
+           },
+           {
+            "position": 6
+           },
+           {
+            "position": 7
+           },
+           {
+            "position": 8
+           },
+           {
+            "position": 9
+           },
+           {
+            "position": 10
+           }
+          ]
+         }
+        },
+        {
+         "position": "3",
+         "desks": {
+          "desks": [
+           {
+            "position": 1
+           },
+           {
+            "position": 2
+           },
+           {
+            "position": 3
+           },
+           {
+            "position": 4
+           },
+           {
+            "position": 5
+           },
+           {
+            "position": 6
+           },
+           {
+            "position": 7
+           },
+           {
+            "position": 8
+           },
+           {
+            "position": 9
+           },
+           {
+            "position": 10
+           },
+           {
+            "position": 11
+           },
+           {
+            "position": 12
+           }
+          ]
+         }
+        }
+       ]
+      },
+      "startTime": "2026-11-28T02:45:00.000+01:00"
+     }
+    ]
+   },
+   "codeshares": {
+    "codeshares": [
+     "KL2520"
+    ]
+   },
+   "expectedSecurityFilter": "VF3",
+   "flightDirection": "D",
+   "flightName": "HV6491",
+   "flightNumber": 6491,
+   "gate": "D44",
+   "pier": "D",
+   "id": "146308820369022427",
+   "isOperationalFlight": true,
+   "mainFlight": "HV6491",
+   "prefixIATA": "HV",
+   "prefixICAO": "TRA",
+   "airlineCode": 164,
+   "publicFlightState": {
+    "flightStates": [
+     "DEP"
+    ]
+   },
+   "route": {
+    "destinations": [
+     "AGA"
+    ],
+    "eu": "N",
+    "visa": false
+   },
+   "scheduleDateTime": "2026-11-28T05:45:00.000+01:00",
+   "scheduleDate": "2026-11-28",
+   "scheduleTime": "05:45:00",
+   "serviceType": "J",
+   "terminal": 1,
+   "schemaVersion": "4"
+  },
+  {
+   "lastUpdatedAt": "2026-11-28T07:21:48.301+01:00",
+   "actualOffBlockTime": "2026-11-28T06:53:34.000+01:00",
+   "aircraftRegistration": "PHAXT",
+   "aircraftType": {
+    "iataMain": "32S",
+    "iataSub": "32Q"
+   },
+   "checkinAllocations": {
+    "checkinAllocations": [
+     {
+      "endTime": "2026-11-28T06:10:00.000+01:00",
+      "rows": {
+       "rows": [
+        {
+         "position": "6",
+         "desks": {
+          "desks": [
+           {
+            "position": 1
+           },
+           {
+            "position": 2
+           },
+           {
+            "position": 3
+           },
+           {
+            "position": 4
+           },
+           {
+            "position": 5
+           },
+           {
+            "position": 6
+           },
+           {
+            "position": 7
+           },
+           {
+            "position": 8
+           },
+           {
+            "position": 9
+           },
+           {
+            "position": 10
+           }
+          ]
+         }
+        },
+        {
+         "position": "7",
+         "desks": {
+          "desks": [
+           {
+            "position": 1
+           },
+           {
+            "position": 2
+           },
+           {
+            "position": 3
+           },
+           {
+            "position": 4
+           },
+           {
+            "position": 5
+           },
+           {
+            "position": 6
+           },
+           {
+            "position": 7
+           },
+           {
+            "position": 8
+           },
+           {
+            "position": 9
+           },
+           {
+            "position": 10
+           }
+          ]
+         }
+        },
+        {
+         "position": "8",
+         "desks": {
+          "desks": [
+           {
+            "position": 1
+           },
+           {
+            "position": 2
+           },
+           {
+            "position": 3
+           },
+           {
+            "position": 4
+           },
+           {
+            "position": 5
+           },
+           {
+            "position": 6
+           },
+           {
+            "position": 7
+           }
+          ]
+         }
+        }
+       ]
+      },
+      "startTime": "2026-11-28T04:35:00.000+01:00"
+     }
+    ]
+   },
+   "codeshares": {
+    "codeshares": [
+     "DL9593",
+     "KE6431",
+     "MF9704",
+     "SK6681",
+     "6E3395"
+    ]
+   },
+   "expectedTimeBoarding": "2026-11-28T06:20:00.000+01:00",
+   "expectedTimeGateClosing": "2026-11-28T06:35:00.000+01:00",
+   "expectedTimeGateOpen": "2026-11-28T05:50:00.000+01:00",
+   "expectedSecurityFilter": "VF1",
+   "flightDirection": "D",
+   "flightName": "6E3395",
+   "flightNumber": 3395,
+   "gate": "D87",
+   "pier": "D",
+   "id": "146308823772192155",
+   "isOperationalFlight": true,
+   "mainFlight": "KL1197",
+   "prefixIATA": "6E",
+   "prefixICAO": "IGO",
+   "airlineCode": 5300,
+   "publicFlightState": {
+    "flightStates": [
+     "DEP"
+    ]
+   },
+   "route": {
+    "destinations": [
+     "OSL"
+    ],
+    "eu": "S",
+    "visa": false
+   },
+   "scheduleDateTime": "2026-11-28T06:50:00.000+01:00",
+   "scheduleDate": "2026-11-28",
+   "scheduleTime": "06:50:00",
+   "serviceType": "J",
+   "terminal": 1,
+   "schemaVersion": "4"
+  },
+  {
+   "lastUpdatedAt": "2026-11-28T06:18:39.224+01:00",
+   "actualOffBlockTime": "2026-11-28T05:46:44.000+01:00",
+   "aircraftRegistration": "PHHZI",
+   "aircraftType": {
+    "iataMain": "737",
+    "iataSub": "73H"
+   },
+   "checkinAllocations": {
+    "checkinAllocations": [
+     {
+      "endTime": "2026-11-28T04:55:00.000+01:00",
+      "rows": {
+       "rows": [
+        {
+         "position": "2",
+         "desks": {
+          "desks": [
+           {
+            "position": 1
+           },
+           {
+            "position": 2
+           },
+           {
+            "position": 3
+           },
+           {
+            "position": 4
+           },
+           {
+            "position": 5
+           },
+           {
+            "position": 6
+           },
+           {
+            "position": 7
+           },
+           {
+            "position": 8
+           },
+           {
+            "position": 9
+           },
+           {
+            "position": 10
+           }
+          ]
+         }
+        },
+        {
+         "position": "3",
+         "desks": {
+          "desks": [
+           {
+            "position": 1
+           },
+           {
+            "position": 2
+           },
+           {
+            "position": 3
+           },
+           {
+            "position": 4
+           },
+           {
+            "position": 5
+           },
+           {
+            "position": 6
+           },
+           {
+            "position": 7
+           },
+           {
+            "position": 8
+           },
+           {
+            "position": 9
+           },
+           {
+            "position": 10
+           },
+           {
+            "position": 11
+           },
+           {
+            "position": 12
+           }
+          ]
+         }
+        }
+       ]
+      },
+      "startTime": "2026-11-28T02:45:00.000+01:00"
+     }
+    ]
+   },
+   "codeshares": {
+    "codeshares": [
+     "KL2520"
+    ]
+   },
+   "flightDirection": "D",
+   "flightName": "KL2520",
+   "flightNumber": 2520,
+   "gate": "D44",
+   "pier": "D",
+   "id": "146308820747199943",
+   "isOperationalFlight": true,
+   "mainFlight": "HV6491",
+   "prefixIATA": "KL",
+   "prefixICAO": "KLM",
+   "airlineCode": 100,
+   "publicFlightState": {
+    "flightStates": [
+     "DEP"
+    ]
+   },
+   "route": {
+    "destinations": [
+     "AGA"
+    ],
+    "eu": "N",
+    "visa": false
+   },
+   "scheduleDateTime": "2026-11-28T05:45:00.000+01:00",
+   "scheduleDate": "2026-11-28",
+   "scheduleTime": "05:45:00",
+   "serviceType": "J",
+   "terminal": 1,
+   "schemaVersion": "4"
+  },
+  {
+   "lastUpdatedAt": "2026-11-28T06:30:52.656+01:00",
+   "actualOffBlockTime": "2026-11-28T06:00:48.000+01:00",
+   "aircraftRegistration": "PHHBM",
+   "aircraftType": {
+    "iataMain": "737",
+    "iataSub": "73H"
+   },
+   "checkinAllocations": {
+    "checkinAllocations": [
+     {
+      "endTime": "2026-11-28T05:10:00.000+01:00",
+      "rows": {
+       "rows": [
+        {
+         "position": "2",
+         "desks": {
+          "desks": [
+           {
+            "position": 1
+           },
+           {
+            "position": 2
+           },
+           {
+            "position": 3
+           },
+           {
+            "position": 4
+           },
+           {
+            "position": 5
+           },
+           {
+            "position": 6
+           },
+           {
+            "position": 7
+           },
+           {
+            "position": 8
+           },
+           {
+            "position": 9
+           },
+           {
+            "position": 10
+           }
+          ]
+         }
+        },
+        {
+         "position": "3",
+         "desks": {
+          "desks": [
+           {
+            "position": 1
+           },
+           {
+            "position": 2
+           },
+           {
+            "position": 3
+           },
+           {
+            "position": 4
+           },
+           {
+            "position": 5
+           },
+           {
+            "position": 6
+           },
+           {
+            "position": 7
+           },
+           {
+            "position": 8
+           },
+           {
+            "position": 9
+           },
+           {
+            "position": 10
+           },
+           {
+            "position": 11
+           },
+           {
+            "position": 12
+           }
+          ]
+         }
+        }
+       ]
+      },
+      "startTime": "2026-11-28T03:00:00.000+01:00"
+     }
+    ]
+   },
+   "codeshares": {
+    "codeshares": [
+     "KL2546"
+    ]
+   },
+   "expectedSecurityFilter": "VF1",
+   "flightDirection": "D",
+   "flightName": "HV6333",
+   "flightNumber": 6333,
+   "gate": "C13",
+   "pier": "C",
+   "id": "146308820369019249",
+   "isOperationalFlight": true,
+   "mainFlight": "HV6333",
+   "prefixIATA": "HV",
+   "prefixICAO": "TRA",
+   "airlineCode": 164,
+   "publicFlightState": {
+    "flightStates": [
+     "DEP"
+    ]
+   },
+   "route": {
+    "destinations": [
+     "VLC"
+    ],
+    "eu": "S",
+    "visa": false
+   },
+   "scheduleDateTime": "2026-11-28T06:00:00.000+01:00",
+   "scheduleDate": "2026-11-28",
+   "scheduleTime": "06:00:00",
+   "serviceType": "J",
+   "terminal": 1,
+   "schemaVersion": "4"
+  }
+ ]
+}

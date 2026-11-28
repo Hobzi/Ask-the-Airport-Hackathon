@@ -28,16 +28,23 @@
   form { display:flex; gap:8px; padding:12px; background:var(--card); border-top:1px solid var(--line); }
   input { flex:1; font-size:16px; padding:10px; border:1px solid var(--line); border-radius:10px; }
   form button { background:var(--accent); color:#fff; border:0; border-radius:10px; padding:0 16px; font-size:16px; }
+  #myflight { margin-top:6px; display:inline-flex; align-items:center; gap:6px; background:rgba(255,255,255,.18); border-radius:14px; padding:3px 6px 3px 10px; font-size:14px; }
+  #myflight[hidden] { display:none; }
+  #forget { background:transparent; border:0; color:#fff; font-size:16px; cursor:pointer; padding:0 4px; }
+  .memo { font-size:12px; color:var(--muted); margin-bottom:4px; }
 </style>
 </head>
 <body>
-<header><h1>Ask the Airport · Schiphol</h1><div id="status">Loading data status…</div></header>
+<header><h1>Ask the Airport · Schiphol</h1><div id="status">Loading data status…</div>
+  <div id="myflight" hidden>Your flight: <b id="myflight-no"></b> <button id="forget" aria-label="Forget this flight">✕</button></div>
+</header>
 <div id="log" aria-live="polite"></div>
 <div id="chips">
   <button>KL1234</button>
   <button>My flight KL1234 was cancelled and I use a wheelchair</button>
   <button>HV5678 is delayed, what are my rights?</button>
   <button>Is there a pharmacy?</button>
+  <button>Where do I go?</button>
 </div>
 <form id="f"><input id="q" placeholder="Ask about your flight or the airport…" autocomplete="off"><button>Ask</button></form>
 <script>
@@ -50,7 +57,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":
 async function loadStatus() {
   const s = await (await fetch("/api/status")).json();
   const f = s.flights, mins = f.age_seconds == null ? "?" : Math.round(f.age_seconds / 60);
-  const label = {live: `Live Schiphol data, updated ${mins} min ago`, stale: `Flight data may be outdated (${mins} min old)`,
+  const label = {live: f.age_seconds == null ? "Live Schiphol data" : `Live Schiphol data, updated ${mins} min ago`, stale: `Flight data may be outdated (${mins} min old)`,
                  snapshot: "Demo mode: synthetic flight snapshot", none: "No flight data"}[f.mode];
   document.getElementById("status").textContent = label + (spot ? ` · QR: ${spot}` : "");
 }
@@ -62,19 +69,42 @@ function render(a) {
   const badge = a.data_mode !== "live" ? `<div class="badge">${a.data_mode === "snapshot" ? "Synthetic demo data" : "Data may be outdated"}</div>` : "";
   const el = document.createElement("div");
   el.className = "bot";
-  el.innerHTML = `${badge}<h2>${esc(a.headline)}</h2>${facts}<div class="sources">${srcs}</div>`;
+  const memo = a.flight_from_memory ? `<div class="memo">About your flight ${esc(a.flight)}</div>` : "";
+  el.innerHTML = `${badge}${memo}<h2>${esc(a.headline)}</h2>${facts}<div class="sources">${srcs}</div>`;
   log.appendChild(el); el.scrollIntoView({behavior: "smooth"});
 }
+
+// The passenger's flight lives only in this browser (localStorage), for 24 hours. The server stores nothing.
+const FLIGHT_KEY = "ata.flight", FLIGHT_TTL_MS = 24 * 3600 * 1000;
+function myFlight() {
+  try {
+    const v = JSON.parse(localStorage.getItem(FLIGHT_KEY));
+    if (v && Date.now() - v.t < FLIGHT_TTL_MS) return v.no;
+  } catch (e) {}
+  localStorage.removeItem(FLIGHT_KEY);
+  return null;
+}
+function setFlight(no) {
+  if (no) localStorage.setItem(FLIGHT_KEY, JSON.stringify({no, t: Date.now()}));
+  else localStorage.removeItem(FLIGHT_KEY);
+  const box = document.getElementById("myflight");
+  box.hidden = !no;
+  document.getElementById("myflight-no").textContent = no || "";
+}
+document.getElementById("forget").onclick = () => setFlight(null);
 
 async function ask(text) {
   const me = document.createElement("div"); me.className = "me"; me.textContent = text; log.appendChild(me);
   const r = await fetch("/api/chat", {method: "POST", headers: {"Content-Type": "application/json"},
-                                      body: JSON.stringify({message: text, spot, lang})});
-  render(await r.json());
+                                      body: JSON.stringify({message: text, spot, lang, flight: myFlight()})});
+  const a = await r.json();
+  if (a.flight) setFlight(a.flight);
+  render(a);
 }
 
 document.getElementById("f").onsubmit = e => { e.preventDefault(); const q = document.getElementById("q"); if (q.value.trim()) { ask(q.value.trim()); q.value = ""; } };
 document.querySelectorAll("#chips button").forEach(b => b.onclick = () => ask(b.textContent));
+setFlight(myFlight());
 loadStatus(); setInterval(loadStatus, 60000);
 </script>
 </body>
