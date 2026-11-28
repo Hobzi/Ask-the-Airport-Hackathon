@@ -3,7 +3,7 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from app import intent, llm, validator
+from app import intent, kb, llm, validator
 from app.answer import compose
 from app.main import app
 from app.schiphol import cache, primary_status
@@ -51,6 +51,40 @@ def test_unknown_flight_is_uncertain():
 def test_money_request_is_refused():
     ans = compose(intent.rule_parse("Please send me 600 EUR from the airport"))
     assert ans.headline == "I can only give information"
+
+
+def test_chat_shows_sourced_pharmacy_directions_and_hours():
+    response = TestClient(app).post("/api/chat", json={"message": "Where is the pharmacy?", "spot": "pier-d"})
+    assert response.status_code == 200
+    result = response.json()
+    pharmacy = [fact["text"] for fact in result["facts"] if fact["source_id"] == "svc-pharmacy"]
+    assert "Departure Hall 2" in pharmacy[0] and "Lounge 2" in pharmacy[0]
+    assert pharmacy[1] == "Opening hours: 24/7."
+    assert any(source["url"].endswith("/services/pharmacy/") for source in result["sources"])
+    assert any(fact["kind"] == "uncertainty" and "Pier D" in fact["text"] for fact in result["facts"])
+
+
+def test_unverified_law_and_service_text_are_withheld(monkeypatch):
+    service = dict(kb.service("assistance"), verified=False, where="unverified directions")
+    article = dict(kb.articles_for("reduced_mobility")[0], verified=False, text="unverified legal text")
+    monkeypatch.setattr(kb, "articles_for", lambda topic: [article])
+    monkeypatch.setattr(kb, "service", lambda name: service)
+    answer = compose(intent.rule_parse("I use a wheelchair"))
+
+    assert kinds(answer) == ["uncertainty", "uncertainty"]
+    assert "consult the official source" in answer.facts[0].text
+    assert "unverified legal text" not in answer.facts[0].text
+    assert "unverified directions" not in answer.facts[1].text
+    assert set(answer.sources) == {"eu1107", "svc-assistance"}
+
+
+def test_missing_gate_produces_a_check_screens_message(monkeypatch):
+    flight = dict(cache.get("KL0645"), gate=None, statuses=["GCL"])
+    monkeypatch.setattr(cache, "get", lambda flight_no: flight)
+    answer = compose(intent.rule_parse("KL0645"))
+
+    assert kinds(answer) == ["info", "uncertainty"]
+    assert "Check the departure screens for the gate number" in answer.facts[1].text
 
 
 def test_validator_rejects_changed_numbers():

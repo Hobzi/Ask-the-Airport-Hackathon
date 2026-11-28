@@ -5,7 +5,7 @@ from .schiphol import ARRIVAL_STATUSES, DEPARTURE_STATUSES, SOURCE_TITLE, SOURCE
 
 ACTIONS = {
     "CNX": "Go to your airline's service desk or use the airline app to rebook or get a refund.",
-    "TOM": "Your flight now leaves tomorrow. Ask your airline about a hotel (see your rights below).",
+    "TOM": "Your flight now leaves tomorrow. Ask your airline about overnight arrangements.",
     "GTD": "Boarding is closed. Go to your airline's transfer or service desk.",
     "GCL": "The gate is closing now. Go to gate {gate} immediately.",
     "BRD": "Boarding has started at gate {gate}.",
@@ -18,6 +18,16 @@ ACTIONS = {
     "FIB": "The first bags will be on belt {belts} soon.",
     "ARR": "All bags have been delivered (belt {belts}).",
     "LND": "The flight has landed.",
+}
+
+MISSING_ACTION_VALUE = {
+    "GCL": ("gate", "The gate is closing. Check the departure screens for the gate number."),
+    "BRD": ("gate", "Boarding has started. Check the departure screens for the gate number."),
+    "GTO": ("gate", "The gate is open. Check the departure screens for the gate number."),
+    "GCH": ("gate", "The gate has changed. Check the departure screens for the new gate number."),
+    "DEL": ("estimated", "Your flight is delayed. Schiphol has not provided a new departure time."),
+    "FIB": ("belts", "The first bags are expected soon. Check the baggage screens for the belt number."),
+    "ARR": ("belts", "Baggage delivery is complete. Check the baggage screens for the belt number."),
 }
 
 
@@ -41,23 +51,29 @@ def _flight_facts(ans: Answer, flight_no: str) -> str | None:
         ans.headline = f"Flight {f['flight']} ({route}): {names[code]}"
         ans.add(Fact(f"Status {code}: {names[code]}. Scheduled {f['scheduled'] or 'unknown'}.", src.id), src)
         if code in ACTIONS:
-            text = ACTIONS[code].format(gate=f["gate"] or "not assigned yet", estimated=f["estimated"] or "unknown",
-                                        belts=", ".join(f["belts"]) or "not assigned yet")
-            ans.add(Fact(text, src.id, "action"), src)
+            missing = MISSING_ACTION_VALUE.get(code)
+            if missing and not f[missing[0]]:
+                ans.add(Fact(missing[1], src.id, "uncertainty"), src)
+            else:
+                text = ACTIONS[code].format(gate=f["gate"], estimated=f["estimated"], belts=", ".join(f["belts"]))
+                ans.add(Fact(text, src.id, "action"), src)
     else:
         ans.headline = f"Flight {f['flight']} ({route})"
     if unknown:
         ans.add(Fact(f"The airport reports a status we cannot interpret ({', '.join(unknown)}). "
                      "Please check the departure screens or ask at an information desk.", src.id, "uncertainty"), src)
-    if f["direction"] == "D" and not f["gate"]:
-        ans.add(Fact("No gate has been assigned yet.", src.id, "uncertainty"), src)
+    if f["direction"] == "D" and not f["gate"] and code not in {"GCL", "BRD", "GTO", "GCH"}:
+        ans.add(Fact("Schiphol has not provided a gate number.", src.id, "uncertainty"), src)
     return code
 
 
 def _law_facts(ans: Answer, intent: str) -> None:
     for a in kb.articles_for(intent):
-        note = "" if a["verified"] else " (summary, check the official text)"
-        ans.add(Fact(f"{a['ref']}: {a['text']}{note}", a["source"], "right"), kb.law_source(a))
+        source = kb.law_source(a)
+        if a.get("verified") is True:
+            ans.add(Fact(f"{a['ref']}: {a['text']}", source.id, "right"), source)
+        else:
+            ans.add(Fact(f"{a['ref']}: consult the official source for this provision.", source.id, "uncertainty"), source)
 
 
 def _service_fact(ans: Answer, service_id: str) -> None:
@@ -65,8 +81,10 @@ def _service_fact(ans: Answer, service_id: str) -> None:
     if not s:
         return
     src = Source(id=f"svc-{service_id}", title=f"Schiphol: {s['name']}", url=s["url"])
-    if s["verified"]:
-        ans.add(Fact(f"{s['name']}: {s['where']}. Hours: {s['hours'] or 'unknown'}.", src.id, "info"), src)
+    if s.get("verified") is True:
+        ans.add(Fact(f"{s['name']}: {s['where']}.", src.id), src)
+        if s.get("hours"):
+            ans.add(Fact(f"Opening hours: {s['hours']}.", src.id), src)
     else:
         ans.add(Fact(f"{s['name']}: we do not have verified location and opening hours yet. "
                      "Check the official airport website or ask at an information desk.", src.id, "uncertainty"), src)
@@ -104,5 +122,9 @@ def compose(parsed: dict, spot_id: str | None = None) -> Answer:
         ans.headline = "Here is what we know"
     where = kb.spot(spot_id)
     if where:
-        ans.add(Fact(f"You are at: {where['name']}.", airport.id, "info"), airport)
+        if where.get("verified") is True:
+            ans.add(Fact(f"You are at: {where['name']}.", airport.id), airport)
+        else:
+            ans.add(Fact(f"The selected airport spot is labeled {where['name']}. Check airport signs for your location.",
+                         airport.id, "uncertainty"), airport)
     return ans
