@@ -4,259 +4,454 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2E3F42">
-<title>Ask the Airport</title>
+<link rel="icon" href="data:,">
+<title>Ask the Airport · Amsterdam Schiphol</title>
 <style>
-  /* Look and feel inspired by schiphol.nl (colours, pill shapes, rounded cards). No Schiphol logo or fonts. */
   :root {
-    --ink: #2E3F42;          /* dark slate: header, text */
-    --bg: #EDF6FC;           /* page background */
-    --sky: #C8E2F0;          /* light blocks */
-    --sky-2: #B9D5E5;        /* pill track */
-    --blue: #2670C7;         /* primary action */
-    --gold: #C9B46A;         /* header title */
-    --orange: #E8742A;       /* header rule, attention */
-    --card: #FFFFFF;
-    --muted: #5D6E71;
-    --line: #D7E6EF;
-    --ok: #1F7A4D;  --ok-bg: #E2F3EA;
-    --warn: #8A5A00; --warn-bg: #FFF3D6;
-    --bad: #A3271F;  --bad-bg: #FBE4E1;
+    --ink: #2E3F42;
+    --bg: #EDF6FC;
+    --sky: #C8E2F0;
+    --sky-dark: #B9D5E5;
+    --blue: #2670C7;
+    --link: #17599e;
+    --gold: #C9B46A;
+    --orange: #E8742A;
+    --muted: #50656b;
+    --line: #c6d9e3;
     --radius: 16px;
-    --font: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
   }
   * { box-sizing: border-box; }
-  html, body { height: 100%; }
-  body { margin: 0; font: 16px/1.5 var(--font); background: var(--bg); color: var(--ink);
-         display: flex; flex-direction: column; height: 100dvh; }
-  button { font: inherit; }
-
-  /* ---------- header ---------- */
-  header { background: var(--ink); color: #fff; padding: 14px 18px 12px; border-bottom: 4px solid var(--orange); }
-  .brand { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-  header h1 { margin: 0; color: var(--gold); font-size: 26px; line-height: 1.15; font-weight: 800; letter-spacing: -.01em; }
-  .airport { font-size: 13px; opacity: .85; white-space: nowrap; }
-  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
-  .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 3px 10px; border-radius: 9999px;
-           background: rgba(255,255,255,.12); }
-  .badge .dot { width: 8px; height: 8px; border-radius: 50%; background: #7ED3A4; }
-  .badge.warn .dot { background: var(--orange); }
-  #myflight { display: inline-flex; align-items: center; gap: 4px; background: var(--blue); border-radius: 9999px;
-              padding: 3px 4px 3px 12px; font-size: 14px; }
-  #myflight[hidden] { display: none; }
-  #forget { background: transparent; border: 0; color: #fff; width: 26px; height: 26px; border-radius: 50%; cursor: pointer; }
-  #forget:hover, #forget:focus-visible { background: rgba(255,255,255,.2); }
-
-  /* ---------- conversation ---------- */
-  main { flex: 1; overflow-y: auto; padding: 16px 14px 8px; }
-  .wrap { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
-  .welcome { background: var(--sky); border-radius: var(--radius); padding: 18px; }
-  .welcome h2 { margin: 0 0 4px; font-size: 22px; }
-  .welcome p { margin: 0; color: var(--ink); }
-  .me { align-self: flex-end; max-width: 85%; background: var(--ink); color: #fff; padding: 9px 14px;
-        border-radius: 18px 18px 4px 18px; }
-  .card { background: var(--card); border-radius: var(--radius); padding: 16px; box-shadow: 0 1px 2px rgba(46,63,66,.08); }
-  .card .memo { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
-  .card h2 { margin: 0; font-size: 19px; line-height: 1.3; }
-  .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-  .pill { flex: none; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 9999px; background: var(--sky); }
-  .pill.ok { background: var(--ok-bg); color: var(--ok); }
-  .pill.warn { background: var(--warn-bg); color: var(--warn); }
-  .pill.bad { background: var(--bad-bg); color: var(--bad); }
-  .pill.go { background: var(--blue); color: #fff; }
-  .now { margin: 12px 0 4px; background: var(--blue); color: #fff; border-radius: 12px; padding: 12px 14px;
-         font-size: 17px; font-weight: 700; line-height: 1.35; }
-  .now small { display: block; font-size: 12px; font-weight: 600; opacity: .85; text-transform: uppercase; letter-spacing: .04em; }
-  .now sup a { color: #fff; }
-  .facts { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-  .facts li { padding-left: 14px; position: relative; }
-  .facts li::before { content: ""; position: absolute; left: 0; top: .62em; width: 6px; height: 6px; border-radius: 50%; background: var(--sky-2); }
-  .facts li.action::before { background: var(--blue); }
-  .note { margin-top: 10px; background: var(--warn-bg); color: var(--warn); border-radius: 12px; padding: 10px 12px; font-size: 15px; }
-  .note + .note { margin-top: 6px; }
-  sup a { color: var(--blue); text-decoration: none; font-size: 11px; font-weight: 700; margin-left: 2px; }
-  details { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
-  summary { cursor: pointer; font-weight: 700; color: var(--blue); list-style: none; display: flex; align-items: center; gap: 6px; }
+  body { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
+  [hidden] { display: none !important; }
+  h1, h2, h3, p, ul, ol, dl, dd { margin: 0; }
+  button, input, summary { font: inherit; }
+  button, summary { cursor: pointer; }
+  a { color: var(--link); }
+  button:disabled { cursor: wait; opacity: .66; }
+  :focus-visible { outline: 3px solid #164e88; outline-offset: 3px; }
+  header :focus-visible, .next :focus-visible { outline-color: white; }
+  .inner { width: min(100% - 2rem, 45rem); margin-inline: auto; }
+  .eyebrow { font-size: .72rem; font-weight: 750; text-transform: uppercase; letter-spacing: .11em; }
+  header { background: var(--ink); color: white; border-bottom: 3px solid var(--orange); }
+  .mast { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; padding-block: 1.15rem; }
+  .location { color: #deebed; display: flex; align-items: center; gap: .65em; }
+  .location::before { content: ""; width: 1.4em; height: 2px; background: var(--gold); }
+  h1 { font-size: clamp(1.55rem, 4vw, 2.15rem); color: var(--gold); letter-spacing: -.045em; line-height: 1.2; }
+  .meta { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; }
+  .badge, #myflight, .tag { display: inline-flex; align-items: center; gap: .45em; border-radius: 9999px; font-size: .78rem; font-weight: 650; }
+  .badge { padding: .33rem .68rem; border: 1px solid #819295; }
+  .dot { width: .5rem; height: .5rem; border-radius: 50%; background: #d7e4e9; flex: none; }
+  [data-mode="live"] .dot { background: #86d9ba; }
+  [data-mode="snapshot"] .dot, [data-mode="stale"] .dot { background: #ffb777; }
+  #myflight { color: white; border: 0; background: var(--blue); padding: .38rem .7rem; }
+  .layout { padding-block: clamp(1rem, 4vh, 2.5rem) 1.5rem; }
+  .hero { background: var(--sky); border-radius: var(--radius); overflow: hidden; position: relative; isolation: isolate; padding: clamp(1.4rem, 5vw, 2.5rem); }
+  .hero h2 { font-size: clamp(2.6rem, 7vw, 4.15rem); line-height: .98; letter-spacing: -.065em; margin: .65rem 0 1rem; }
+  .hero p { max-width: 26ch; }
+  .hero .example { color: var(--link); border: 0; background: transparent; padding: .4em 0; font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
+  /* Original abstract runway graphic, drawn locally. */
+  .airfield { position: absolute; right: 0; inset-block: 0; width: 42%; z-index: -1; overflow: hidden;
+    background: repeating-linear-gradient(0deg, transparent 0 23px, #6c9cac33 23px 24px),
+                repeating-linear-gradient(90deg, transparent 0 23px, #6c9cac33 23px 24px), var(--sky-dark);
+    mask-image: linear-gradient(90deg, transparent, black 24%); }
+  .runway { position: absolute; width: 31%; height: 170%; left: 40%; top: -35%; transform: rotate(34deg);
+    border-inline: 2px solid #72949e; background: #e0eff5; box-shadow: 0 0 0 6px #c4dce6; }
+  .runway::before { content: ""; position: absolute; inset: 0 48%; background: repeating-linear-gradient(to bottom,#7e9ca7 0 15px,transparent 15px 28px); }
+  .plane { position: absolute; top: 28%; right: 20%; width: 51%; aspect-ratio: 1; transform: rotate(34deg);
+    background: var(--ink); clip-path: polygon(50% 0,53% 3%,55% 10%,55% 36%,96% 59%,99% 66%,56% 54%,54% 81%,67% 90%,68% 95%,51% 90%,49% 94%,47% 90%,32% 95%,33% 90%,46% 81%,44% 54%,1% 66%,4% 59%,45% 36%,45% 10%,47% 3%); }
+  .welcome-quick { margin-block: 1.5rem; }
+  .section-title { font-size: 1.06rem; letter-spacing: -.025em; margin-bottom: .7rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: .55rem; }
+  .chips button { display: inline-flex; align-items: center; gap: .55em; border: 1px solid #aecbdc; border-radius: 9999px; padding: .6em 1em; background: #deedf6; color: var(--ink); font-size: .92rem; font-weight: 620; min-height: 2.75rem; }
+  .icon { width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .chips .icon { color: var(--link); }
+  .chips button:hover, .chips button:focus-visible { background: var(--sky); }
+  .chips button:active { color: white; background: var(--blue); }
+  .chips button:active .icon { color: white; }
+  .dock { padding-block: .9rem max(.75rem, env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
+  .chatting .dock { position: sticky; bottom: 0; z-index: 2; }
+  form { display: flex; align-items: center; gap: .5rem; background: white; border: 1px solid #778f98; padding: .35rem .35rem .35rem 1.1rem;
+    border-radius: 9999px; box-shadow: 0 3px 9px #2e3f420c; }
+  form:focus-within { outline: 3px solid var(--blue); outline-offset: 2px; }
+  input { border: 0; background: transparent; color: var(--ink); flex: 1; min-width: 0; width: 0; padding: .55em 0; }
+  input:focus { outline: none; }
+  input::placeholder { color: var(--muted); }
+  #send { display: grid; place-items: center; border: 0; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--blue); color: white; }
+  #send .icon { width: 1.45rem; height: 1.45rem; }
+  .disclaimer { color: var(--muted); font-size: .75rem; margin-top: .7rem; }
+  .quick-menu { margin-bottom: .5rem; }
+  .quick-menu summary { display: inline-flex; gap: .6rem; padding-block: .25rem; }
+  .quick-menu .chips { margin-block: .5rem; }
+  .chatting { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+  .chatting main { flex: 1; }
+  .chatting .layout { padding-block: 1rem; }
+  .thread { display: grid; gap: .85rem; }
+  .thread:empty { display: none; }
+  .question { justify-self: end; max-width: 88%; padding: .55rem .95rem; background: var(--sky); border-radius: 16px 16px 3px 16px; font-weight: 550; }
+  .answer, .feedback { background: white; border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(1rem, 3vw, 1.55rem); }
+  .answer { display: grid; gap: .95rem; scroll-margin-block-start: .75rem; box-shadow: 0 3px 12px #2e3f4208; }
+  .answer-head { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
+  .answer-head h2 { font-size: clamp(1.65rem, 5vw, 2.25rem); line-height: 1.12; letter-spacing: -.048em; margin-top: .2rem; }
+  .context { color: var(--muted); font-weight: 650; font-size: .9rem; }
+  .tag { padding: .23em .67em; border: 1px solid var(--line); background: #f2f7fa; }
+  .tag[data-mode="snapshot"], .tag[data-mode="stale"] { color: #73430d; background: #fff2da; border-color: #e7c9a0; }
+  .next { display: flex; align-items: baseline; gap: .7em; background: var(--blue); color: white; padding: .85rem 1rem; border-radius: 12px; }
+  .next .icon { align-self: flex-start; margin-top: .15em; }
+  .next p { font-size: 1.1rem; line-height: 1.4; font-weight: 650; margin-top: .18rem; }
+  .next strong { font-size: 1.3em; }
+  .notice { border-left: 4px solid var(--orange); background: #fff2de; color: #573b1f; border-radius: 4px 12px 12px 4px; padding: .8rem 1rem; }
+  .notice p + p, .copy p + p, .rights p + p { margin-top: .6em; }
+  .notice h3 { font-size: 1rem; margin-bottom: .25rem; }
+  .metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: #f3f8fb; border-radius: 12px; gap: 1px; overflow: hidden; border: 1px solid var(--line); }
+  .metric { padding: .7rem .85rem; box-shadow: 0 0 0 1px var(--line); }
+  .metric.wide, .metric:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  dt { color: var(--muted); font-size: .82rem; font-weight: 640; }
+  dd { font-weight: 700; line-height: 1.35; font-variant-numeric: tabular-nums; font-size: 1.12rem; }
+  .wide dd { font-size: 1rem; font-weight: 580; }
+  html:has(.chatting) { scroll-padding-bottom: 10rem; }
+  html:has(.quick-menu[open]) { scroll-padding-bottom: min(48vh, 21rem); }
+  .ref { display: inline-flex; align-items: center; justify-content: center; min-width: 1.5rem; min-height: 1.5rem; margin-left: .18rem;
+    color: var(--link); font-size: .75rem; font-weight: 650; vertical-align: .15em; text-underline-offset: .15em; }
+  .next .ref { color: white; }
+  .folds { border-top: 1px dashed #9cb4be; }
+  .folds details + details { border-top: 1px solid var(--line); }
+  summary { display: flex; align-items: center; justify-content: space-between; gap: .5em; color: var(--link); font-weight: 650; list-style: none; }
   summary::-webkit-details-marker { display: none; }
-  summary::before { content: "›"; display: inline-block; transition: transform .15s; font-size: 18px; line-height: 1; }
-  details[open] summary::before { transform: rotate(90deg); }
-  details .facts { margin-top: 8px; }
-  .sources { font-size: 13px; color: var(--muted); margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
-  .sources a { color: var(--ink); }
-  .tr { font-size: 12px; color: var(--muted); margin-top: 8px; }
-  .typing { align-self: flex-start; color: var(--muted); font-size: 14px; padding: 4px 6px; }
-
-  /* ---------- quick actions + input ---------- */
-  footer { background: var(--bg); padding: 8px 14px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
-  .inner { max-width: 720px; margin: 0 auto; }
-  #chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 10px; scrollbar-width: none; }
-  #chips::-webkit-scrollbar { display: none; }
-  #chips button { flex: none; white-space: nowrap; border: 0; background: var(--sky-2); color: var(--ink); border-radius: 9999px;
-                  padding: 8px 14px; cursor: pointer; }
-  #chips button:hover, #chips button:focus-visible { background: var(--blue); color: #fff; }
-  form { display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 9999px; padding: 6px 6px 6px 18px;
-         box-shadow: 0 1px 3px rgba(46,63,66,.12); }
-  form:focus-within { box-shadow: 0 0 0 3px rgba(38,112,199,.35); }
-  input { flex: 1; min-width: 0; border: 0; outline: 0; font: inherit; font-size: 16px; color: var(--ink); background: transparent; padding: 8px 0; }
-  #send { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--blue); color: #fff; cursor: pointer;
-          display: grid; place-items: center; }
-  #send:disabled { opacity: .5; cursor: default; }
-  .disclaimer { font-size: 12px; color: var(--muted); text-align: center; margin-top: 8px; }
-  @media (min-width: 720px) { header { padding: 18px 28px 14px; } header h1 { font-size: 32px; } }
+  summary::after { content: ""; width: .45em; height: .45em; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); margin: 0 .3em .2em; flex: none; }
+  details[open] > summary::after { transform: rotate(225deg); margin-top: .35em; }
+  .folds summary { padding-block: .65rem; }
+  .folds details:last-child:not([open]) summary { padding-bottom: .15rem; }
+  .rights, .sources { padding-bottom: .65rem; }
+  .sources { padding-left: 1.5rem; }
+  .sources li + li { margin-top: .45rem; }
+  time, .translation { display: block; font-size: .82rem; color: var(--muted); }
+  .feedback { justify-self: start; }
+  .feedback button { background: white; color: var(--link); border-radius: 9999px; border: 1px solid var(--link); padding: .4em .9em; margin-top: .6rem; font-weight: 650; }
+  @media (max-width: 34rem) {
+    .mast { gap: .5rem; padding-block: .85rem; }
+    .airfield { width: 30%; }
+    .hero p { max-width: 76%; }
+    .hero h2 { font-size: 2.75rem; }
+    .disclaimer { font-size: .72rem; }
+  }
+  @media (max-width: 21rem) {
+    .airfield { opacity: .35; width: 18%; }
+    .hero p { max-width: 100%; }
+    .metrics { grid-template-columns: 1fr; }
+  }
+  @media (max-height: 34rem) {
+    .chatting .dock { position: static; }
+    html:has(.chatting) { scroll-padding-bottom: 0; }
+  }
 </style>
 </head>
 <body>
 <header>
-  <div class="brand">
-    <h1>Ask the Airport</h1>
-    <span class="airport">Amsterdam Schiphol</span>
-  </div>
-  <div class="meta">
-    <span class="badge" id="status"><span class="dot"></span><span id="status-text">Loading…</span></span>
-    <span id="myflight" hidden>Your flight&nbsp;<b id="myflight-no"></b><button id="forget" aria-label="Forget this flight" title="Forget this flight">✕</button></span>
+  <div class="inner mast">
+    <div><p class="location eyebrow">Amsterdam Schiphol</p><h1>Ask the Airport</h1></div>
+    <div class="meta">
+      <span id="status" class="badge"><span class="dot"></span><span id="status-text">Checking data…</span></span>
+      <button id="myflight" type="button" hidden>Your flight <strong id="myflight-no"></strong> <span aria-hidden="true">×</span></button>
+    </div>
   </div>
 </header>
-
-<main id="log" aria-live="polite">
-  <div class="wrap" id="thread">
-    <section class="welcome">
-      <h2>How can we help?</h2>
-      <p>Type your flight number (for example <b>KL1001</b>) or ask a question. Every answer shows where the information comes from.</p>
-    </section>
-  </div>
-</main>
-
-<footer>
-  <div class="inner">
-    <div id="chips" role="group" aria-label="Quick questions">
-      <button data-q="Where do I go?">Where do I go?</button>
-      <button data-q="When does boarding start?">Boarding time</button>
-      <button data-q="My flight was cancelled, what now?">Flight cancelled</button>
-      <button data-q="My flight is delayed, what are my rights?">Flight delayed</button>
-      <button data-q="I use a wheelchair, where can I get assistance?">Need assistance</button>
-      <button data-q="Is there a pharmacy?">Pharmacy</button>
+<main class="inner layout">
+  <section id="welcome" aria-labelledby="greeting">
+    <div class="hero">
+      <div class="airfield" aria-hidden="true"><div class="runway"></div><div class="plane"></div></div>
+      <div class="eyebrow">Passenger assistance</div>
+      <h2 id="greeting">How can<br>we help?</h2>
+      <p>Enter your flight number or ask about your next step at the airport.</p>
+      <button class="example" id="demo-example" type="button" hidden>Try demo flight KL1234 <span aria-hidden="true">↗</span></button>
     </div>
-    <form id="f">
-      <input id="q" placeholder="Flight number or your question" autocomplete="off" enterkeyhint="send" aria-label="Your question">
-      <button id="send" aria-label="Send">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </button>
-    </form>
-    <div class="disclaimer">Hackathon prototype — not an official Schiphol service. General information, not legal advice.</div>
-  </div>
+    <section class="welcome-quick" aria-labelledby="quick-heading">
+      <h3 class="section-title" id="quick-heading">Quick questions</h3>
+      <div id="chips" class="chips" role="group" aria-label="Quick questions">
+        <button data-icon="direction" data-q="Where do I go?">Where do I go?</button>
+        <button data-icon="clock" data-q="When does boarding start?">Boarding time</button>
+        <button data-icon="cancel" data-q="My flight was cancelled, what now?">Flight cancelled</button>
+        <button data-icon="delay" data-q="My flight is delayed, what are my rights?">Flight delayed</button>
+        <button data-icon="help" data-q="I use a wheelchair, where can I get assistance?">Need assistance</button>
+        <button data-icon="medical" data-q="Is there a pharmacy?">Pharmacy</button>
+      </div>
+    </section>
+  </section>
+  <div id="thread" class="thread" role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions text"></div>
+</main>
+<footer class="inner dock">
+  <details id="quick-menu" class="quick-menu" hidden><summary>Quick questions</summary></details>
+  <form id="ask-form">
+    <input id="q" placeholder="Flight number or question" autocomplete="off" maxlength="1000" enterkeyhint="send" aria-label="Flight number or question">
+    <button id="send" aria-label="Send question">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+    </button>
+  </form>
+  <p class="disclaimer">Hackathon prototype — not an official Schiphol service. General information, not legal advice.</p>
 </footer>
-
 <script>
+const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const spot = params.get("spot");
 const lang = (params.get("lang") || navigator.language || "en").slice(0, 2);
-const thread = document.getElementById("thread");
-const log = document.getElementById("log");
-const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const thread = $("thread");
+const input = $("q");
+const menu = $("quick-menu");
+const escapeHtml = value => String(value).replace(/[&<>"]/g, c => ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;"}[c]));
 
-// ---------- data freshness badge ----------
-async function loadStatus() {
-  try {
-    const s = await (await fetch("/api/status")).json();
-    const f = s.flights, mins = f.age_seconds == null ? null : Math.round(f.age_seconds / 60);
-    const text = {live: "Live Schiphol data", stale: `Flight data may be outdated${mins != null ? ` (${mins} min)` : ""}`,
-                  snapshot: "Demo mode: sample flights", none: "No flight data"}[f.mode] || f.mode;
-    document.getElementById("status-text").textContent = text + (spot ? ` · ${spot}` : "");
-    document.getElementById("status").classList.toggle("warn", f.mode !== "live");
-  } catch (e) {
-    document.getElementById("status-text").textContent = "Offline";
-    document.getElementById("status").classList.add("warn");
-  }
+const paths = {
+  direction: "m12 2 10 10-10 10L2 12Zm-4 13v-4h8m-3-3 3 3-3 3",
+  clock: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-5v5l3 2",
+  cancel: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-12-3 6 6m0-6-6 6",
+  delay: "M4 8a8.5 8.5 0 1 1-.5 7M4 3v5h5m3-1v5l3 2",
+  help: "M4 14v-3a8 8 0 0 1 16 0v6a4 4 0 0 1-4 4h-3M4 11h3v6H4Zm13 0h3v6h-3Z",
+  medical: "M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z",
+  arrow: "M4 12h15m-6-6 6 6-6 6"
+};
+function icon(name) {
+  return `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
 }
 
-// ---------- the passenger's flight lives only in this browser (24 h) ----------
-const FLIGHT_KEY = "ata.flight", FLIGHT_TTL_MS = 24 * 3600 * 1000;
-function myFlight() {
+const modeLabels = {live: "Live flight data", stale: "Possibly outdated", snapshot: "Demo flights", none: "No flight data"};
+async function loadStatus() {
+  let mode;
   try {
-    const v = JSON.parse(localStorage.getItem(FLIGHT_KEY));
-    if (v && Date.now() - v.t < FLIGHT_TTL_MS) return v.no;
-  } catch (e) {}
-  localStorage.removeItem(FLIGHT_KEY);
-  return null;
+    const response = await fetch("/api/status");
+    if (response.ok) mode = (await response.json()).flights.mode;
+  } catch { /* Keep the unavailable label until the next status check. */ }
+  $("status").dataset.mode = mode || "offline";
+  $("status-text").textContent = (modeLabels[mode] || "Flight data unavailable") + (spot ? ` · QR: ${spot}` : "");
+  $("demo-example").hidden = mode !== "snapshot";
+}
+
+// Storage can be unavailable in private browsing. Keep this tab usable in that case.
+const FLIGHT_KEY = "ata.flight";
+const flightTTL = 24 * 60 * 60 * 1000;
+let tabFlight;
+function myFlight() {
+  try { tabFlight = JSON.parse(localStorage.getItem(FLIGHT_KEY)); } catch {}
+  return tabFlight && Date.now() - tabFlight.t < flightTTL ? tabFlight.no : null;
+}
+function showFlight(no) {
+  $("myflight").hidden = !no;
+  $("myflight-no").textContent = no || "";
+  $("myflight").setAttribute("aria-label", `Forget your flight ${no || ""}`);
 }
 function setFlight(no) {
-  if (no) localStorage.setItem(FLIGHT_KEY, JSON.stringify({no, t: Date.now()}));
-  else localStorage.removeItem(FLIGHT_KEY);
-  document.getElementById("myflight").hidden = !no;
-  document.getElementById("myflight-no").textContent = no || "";
-}
-document.getElementById("forget").onclick = () => setFlight(null);
-
-// ---------- answer card ----------
-// Status pill from the headline ("Flight KL1001 (BCN): Delayed") - presentation only.
-function statusPill(headline) {
-  const m = headline.match(/:\s*([^:]+)$/);
-  if (!m) return "";
-  const s = m[1].trim(), l = s.toLowerCase();
-  const cls = /cancel|diverted|closed/.test(l) ? "bad" : /delay|tomorrow|closing|change|wait/.test(l) ? "warn"
-            : /boarding|gate open/.test(l) ? "go" : /departed|landed|arrived|scheduled|airborne|bag/.test(l) ? "ok" : "";
-  return `<span class="pill ${cls}">${esc(s)}</span>`;
-}
-
-function render(a) {
-  const idx = Object.fromEntries(a.sources.map((s, i) => [s.id, i + 1]));
-  const ref = f => idx[f.source_id] ? `<sup><a href="#src-${idx[f.source_id]}" title="Source ${idx[f.source_id]}">${idx[f.source_id]}</a></sup>` : "";
-  const li = f => `<li class="${f.kind}">${esc(f.text)}${ref(f)}</li>`;
-  const facts = a.facts;
-  const firstAction = facts.find(f => f.kind === "action");
-  const info = facts.filter(f => (f.kind === "info" || f.kind === "action") && f !== firstAction);
-  const notes = facts.filter(f => f.kind === "uncertainty");
-  const rights = facts.filter(f => f.kind === "right");
-  const pill = statusPill(a.headline);
-  const title = pill ? a.headline.replace(/:\s*[^:]+$/, "") : a.headline;
-
-  const el = document.createElement("article");
-  el.className = "card";
-  el.innerHTML = `
-    ${a.flight_from_memory ? `<div class="memo">About your flight ${esc(a.flight)}</div>` : ""}
-    <div class="head"><h2>${esc(title)}</h2>${pill}</div>
-    ${firstAction ? `<div class="now"><small>What to do now</small>${esc(firstAction.text)}${ref(firstAction)}</div>` : ""}
-    ${info.length ? `<ul class="facts">${info.map(li).join("")}</ul>` : ""}
-    ${notes.map(f => `<div class="note">${esc(f.text)}${ref(f)}</div>`).join("")}
-    ${rights.length ? `<details><summary>Your rights (${rights.length})</summary><ul class="facts">${rights.map(li).join("")}</ul></details>` : ""}
-    <details ${rights.length ? "" : "open"}><summary>Sources (${a.sources.length})</summary><div class="sources">
-      ${a.sources.map((s, i) => `<div id="src-${i + 1}">${i + 1}. <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>${s.fetched_at ? ` · updated ${esc(new Date(s.fetched_at).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}))}` : ""}</div>`).join("")}
-    </div></details>
-    ${a.data_mode === "snapshot" ? `<div class="tr">Demo data, not real flights.</div>` : ""}
-    ${a.translated ? `<div class="tr">Machine-translated from verified English text.</div>` : ""}`;
-  thread.appendChild(el);
-  el.scrollIntoView({behavior: "smooth", block: "start"});
-}
-
-// ---------- sending ----------
-const input = document.getElementById("q"), send = document.getElementById("send");
-async function ask(text) {
-  const me = document.createElement("div"); me.className = "me"; me.textContent = text; thread.appendChild(me);
-  const typing = document.createElement("div"); typing.className = "typing"; typing.textContent = "Checking…"; thread.appendChild(typing);
-  log.scrollTop = log.scrollHeight;
-  send.disabled = true;
+  tabFlight = no ? {no, t: Date.now()} : null;
   try {
-    const r = await fetch("/api/chat", {method: "POST", headers: {"Content-Type": "application/json"},
-                                        body: JSON.stringify({message: text, spot, lang, flight: myFlight()})});
-    if (!r.ok) throw new Error("bad response");
-    const a = await r.json();
-    typing.remove();
-    if (a.flight) setFlight(a.flight);
-    render(a);
-  } catch (e) {
-    typing.textContent = "Something went wrong. Please try again or check the airport screens.";
+    if (tabFlight) localStorage.setItem(FLIGHT_KEY, JSON.stringify(tabFlight));
+    else localStorage.removeItem(FLIGHT_KEY);
+  } catch {}
+  showFlight(no);
+}
+$("myflight").onclick = () => { setFlight(null); input.focus(); };
+
+// Split only complete, known English templates. New or translated wording stays verbatim.
+function flightDetails(fact) {
+  const schedule = fact.text.match(/^(?:Status (\w+): ([^.]+)\. )?Scheduled (departure|arrival): ([^,]+?)(?:, terminal (.+))?\.$/);
+  if (schedule) {
+    const [, code, status, direction, time, terminal] = schedule;
+    const rows = [[`Scheduled ${direction}`, time]];
+    if (terminal) rows.push(["Terminal", terminal]);
+    return {rows, status, code, direction};
+  }
+  const labelled = fact.text.match(/^(Departure gate|Expected departure|Expected boarding start|Expected gate closing|Actual landing|Expected landing|Check-in|Expected security filter): (.+)\.$/);
+  if (labelled) return {rows: [[labelled[1], labelled[2].replace(", which is ", " · ")]]};
+  const passport = fact.text.match(/^This is a (Schengen|non-Schengen) flight: (.+)\.$/);
+  if (passport) return {rows: [["Passport control", `${passport[1]} · ${passport[2]}.`]]};
+  return null;
+}
+function citedTime(value) {
+  const date = new Date(value);
+  if (!value || Number.isNaN(date.valueOf())) return "";
+  const stamp = date.toLocaleString("en-GB", {dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Amsterdam"});
+  return `<time datetime="${escapeHtml(value)}">Retrieved ${escapeHtml(stamp)} (Amsterdam)</time>`;
+}
+
+function presentAnswer(a) {
+  const warnings = a.facts.filter(f => f.kind === "uncertainty");
+  const rights = a.facts.filter(f => f.kind === "right");
+  const next = a.facts.find(f => f.kind === "action");
+  const rows = [], copy = [];
+  let title = a.headline, context = "", titleFact, statusCode, direction;
+  const isFlightAnswer = a.facts.some(f => f.source_id === "schiphol");
+  const flightHeading = !a.translated && isFlightAnswer && a.headline.match(/^Flight ([A-Z0-9]+)(?: \(([^)]+)\))?(?:: .+)?$/);
+  let delayFact;
+  for (const fact of a.facts) {
+    if (fact === next || fact.kind === "uncertainty" || fact.kind === "right") continue;
+    if (!a.translated && fact.source_id === "schiphol" && fact.kind === "info") {
+      const details = flightDetails(fact);
+      if (details) {
+        if (details.direction) direction = details.direction;
+        if (details.status && flightHeading) {
+          title = details.status;
+          titleFact = fact;
+          statusCode = details.code;
+        }
+        if (!details.status || titleFact === fact) {
+          for (const [label, value] of details.rows) rows.push({label, value, fact});
+          continue;
+        }
+      }
+      if (flightHeading && fact.text === "Schiphol also reports a departure delay (DEL).") {
+        delayFact = fact;
+        continue;
+      }
+    }
+    if (!a.translated && fact.source_id === "svc-pharmacy") {
+      const places = fact.text.match(/^Airport Medical Services pharmacy: Before security, (.+?)\. After security, (.+?)\. (Follow .+)$/);
+      if (places) {
+        rows.push({label: "Before security", value: places[1], wide: true, fact},
+                  {label: "After security", value: places[2], wide: true, fact});
+        copy.push({...fact, text: places[3]});
+        continue;
+      }
+    }
+    if (!a.translated && fact.source_id.startsWith("svc-") && fact.text.startsWith("Opening hours: ")) {
+      rows.push({label: "Opening hours", value: fact.text.slice(15).replace(/\.$/, ""), fact});
+      continue;
+    }
+    copy.push(fact);
+  }
+  if (flightHeading) {
+    const routeLabel = direction === "arrival" ? "From " : direction === "departure" ? "To " : "";
+    context = `${a.flight_from_memory ? "Your flight" : "Flight"} ${flightHeading[1]}${flightHeading[2] ? " · " + routeLabel + flightHeading[2] : ""}`;
+    if (!titleFact) {
+      titleFact = warnings.find(f => /status we cannot interpret|not provided a flight status/.test(f.text));
+      title = titleFact ? "Status unconfirmed" : a.headline;
+    }
+  } else if (!a.translated && a.headline === "Here is what we know") {
+    const missing = warnings.find(f => f.source_id === "schiphol" && /was not found|cannot confirm flight/.test(f.text));
+    const services = [...new Set(a.facts.filter(f => f.source_id.startsWith("svc-")).map(f => f.source_id))];
+    if (missing) {
+      titleFact = missing;
+      title = missing.text.includes("was not found") ? "Flight not found" : "Flight unconfirmed";
+    } else if (services.length === 1) {
+      title = services[0] === "svc-pharmacy" ? "Airport pharmacy" : services[0] === "svc-assistance" ? "Mobility assistance" : a.headline;
+      titleFact = a.facts.find(f => f.source_id === services[0]);
+    } else if (rights.length) title = "Your passenger rights";
+  } else if (a.flight_from_memory) context = `Your flight ${a.flight}`;
+
+  return {title, context, titleFact, statusCode, isFlightAnswer, next, warnings, rights, rows, copy, delayFact};
+}
+
+let answerCount = 0;
+function render(a) {
+  const prefix = `answer-${++answerCount}`;
+  const sourceNumbers = new Map(a.sources.map((s, i) => [s.id, i + 1]));
+  function ref(fact) {
+    const n = sourceNumbers.get(fact?.source_id);
+    return n ? `<a class="ref" href="#${prefix}-source-${n}" aria-label="View source ${n}">[${n}]</a>` : "";
+  }
+  const paragraph = f => `<p>${escapeHtml(f.text)}${ref(f)}</p>`;
+  const {title, context, titleFact, statusCode, isFlightAnswer, next, warnings, rights, rows, copy, delayFact} = presentAnswer(a);
+  function actionText(fact) {
+    const text = escapeHtml(fact.text);
+    if (a.translated) return text;
+    return text.replace(/(\b(?:gate|belt):? )([A-Z]?\d+[A-Z]?)\b/ig, "$1<strong>$2</strong>");
+  }
+  const tag = isFlightAnswer && modeLabels[a.data_mode]
+    ? `<span class="tag" data-mode="${escapeHtml(a.data_mode)}">${escapeHtml(modeLabels[a.data_mode])}</span>` : "";
+  const actionLabel = ["DEP","LND","DIV","FIB","ARR"].includes(statusCode) ? "Flight update" : "What to do now";
+  const metric = ({label, value, wide, fact}) => {
+    const fullWidth = wide || ["Passport control","Check-in"].includes(label);
+    return `<div class="metric${fullWidth ? " wide" : ""}"><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}${ref(fact)}</dd></div>`;
+  };
+  const el = document.createElement("article");
+  el.className = "answer";
+  el.setAttribute("aria-labelledby", prefix);
+  el.innerHTML = `
+    <div class="answer-head">
+      <div>${context ? `<p class="context">${escapeHtml(context)}</p>` : ""}
+        <h2 id="${prefix}">${escapeHtml(title)}${ref(titleFact)}</h2>
+        ${delayFact ? `<p><strong>Also delayed</strong>${ref(delayFact)}</p>` : ""}</div>${tag}
+    </div>
+    ${next ? `<section class="next">${icon("arrow")}<div><h3 class="eyebrow">${actionLabel}</h3><p>${actionText(next)}${ref(next)}</p></div></section>` : ""}
+    ${warnings.length ? `<section class="notice"><h3>Please check</h3>${warnings.map(paragraph).join("")}</section>` : ""}
+    ${rows.length ? `<dl class="metrics">${rows.map(metric).join("")}</dl>` : ""}
+    ${copy.length ? `<div class="copy">${copy.map(paragraph).join("")}</div>` : ""}
+    ${a.translated ? '<p class="translation">Machine-translated from verified English text.</p>' : ""}
+    <div class="folds">
+      ${rights.length ? `<details><summary>Passenger rights (${rights.length})</summary><div class="rights">${rights.map(paragraph).join("")}</div></details>` : ""}
+      <details class="source-fold"><summary>Sources (${a.sources.length})</summary><ol class="sources">
+        ${a.sources.map((s, i) => `<li><a id="${prefix}-source-${i+1}" href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(s.title)}</a>${citedTime(s.fetched_at)}</li>`).join("")}
+      </ol></details>
+    </div>`;
+  thread.append(el);
+  el.scrollIntoView({block: "start"});
+}
+thread.addEventListener("click", event => {
+  const link = event.target.closest(".ref");
+  if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  const target = $(link.hash.slice(1));
+  target.closest("details").open = true;
+  target.focus({preventScroll: true});
+  target.scrollIntoView({block: "center"});
+});
+
+let pending = false;
+async function ask(message) {
+  if (pending || !message) return;
+  pending = true;
+  if (!$("welcome").hidden) {
+    menu.append($("chips"));
+    menu.hidden = false;
+    $("welcome").hidden = true;
+    document.body.classList.add("chatting");
+  }
+  menu.open = false;
+  const question = document.createElement("p");
+  question.className = "question";
+  question.textContent = message;
+  const feedback = document.createElement("div");
+  feedback.className = "feedback";
+  feedback.textContent = "Checking…";
+  thread.append(question, feedback);
+  feedback.scrollIntoView({block: "center"});
+  const controls = [$("send"), ...$("chips").querySelectorAll("button")];
+  controls.forEach(b => b.disabled = true);
+  try {
+    const response = await fetch("/api/chat", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({message, spot, lang, flight: myFlight()})});
+    if (!response.ok) throw new Error("Chat unavailable");
+    const answer = await response.json();
+    if (answer.flight) setFlight(answer.flight);
+    render(answer);
+    feedback.remove();
+  } catch {
+    feedback.classList.add("notice");
+    feedback.innerHTML = "<h3>Couldn’t check your question</h3><p>Try again, or check the airport screens for flight updates.</p><button type='button'>Try again</button>";
+    feedback.querySelector("button").onclick = () => {
+      if (pending) return;
+      feedback.remove();
+      question.remove();
+      ask(message);
+    };
+    feedback.scrollIntoView({block: "center"});
   } finally {
-    send.disabled = false;
+    pending = false;
+    controls.forEach(b => b.disabled = false);
   }
 }
-
-document.getElementById("f").onsubmit = e => {
-  e.preventDefault();
-  const v = input.value.trim();
-  if (v) { ask(v); input.value = ""; }
+$("ask-form").onsubmit = event => {
+  event.preventDefault();
+  const message = input.value.trim();
+  if (pending || !message) return;
+  input.value = "";
+  ask(message);
 };
-document.querySelectorAll("#chips button").forEach(b => b.onclick = () => ask(b.dataset.q));
-setFlight(myFlight());
-loadStatus(); setInterval(loadStatus, 60000);
+for (const button of $("chips").querySelectorAll("button")) {
+  button.insertAdjacentHTML("afterbegin", icon(button.dataset.icon));
+  button.onclick = () => ask(button.dataset.q);
+}
+$("demo-example").onclick = () => ask("KL1234");
+showFlight(myFlight());
+loadStatus();
+setInterval(loadStatus, 60000);
 </script>
 </body>
 </html>
