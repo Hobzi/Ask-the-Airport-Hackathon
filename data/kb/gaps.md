@@ -6,6 +6,11 @@ The historical gaps below describe the first run. Browser verification now close
 disruption contact routes and service/information-desk locations, plus four
 transfer-desk listings and missed/cancelled-flight help. See REPORT.md and sources.json.
 No bot challenges encountered on Schiphol in this continuation so far.
+Assistance booking/reporting, pickup categories and departure-hall help are now
+covered by the request and departure pages. Exact individual call-point locations
+remain open: the request page links its map to
+https://assets.ctfassets.net/biom0eqyyi6b/2tae1XfMGSG6SsKBV6MaP7/8c530bf8181e8a5042bff604627f51f5/Locaties_meldpalen_op_Schiphol_voor_op_website.pdf
+which is outside the allowed domains and was not opened or used as evidence.
 Remaining priorities are still open until explicitly closed in this section.
 
 Collection date: **2026-11-28**. Missing information is intentional. A page being listed below is not permission for the chatbot to answer from it. No fact from an inaccessible page was promoted into an entry. `Not found` below includes failure to find a version that can pass the required fresh standard-library download and literal-quote check.

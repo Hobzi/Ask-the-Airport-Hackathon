@@ -98,5 +98,21 @@
     "retrieved_at": "2026-11-28",
     "method": "browser",
     "snapshot_sha256": "06b4d0a9efb56d9e1d24383da6e22ff47983411451cc16175ec372f7a2a453f3"
+  },
+  {
+    "url": "https://www.schiphol.nl/en/assistance/request/",
+    "title": "Schiphol | Requesting assistance",
+    "publisher": "Royal Schiphol Group",
+    "retrieved_at": "2026-11-28",
+    "method": "browser",
+    "snapshot_sha256": "d5fb03700c6e23017ee0d8f26a00339dd09f7bbfe536f9eae2a46bbff8341b8c"
+  },
+  {
+    "url": "https://www.schiphol.nl/en/assistance/for-departures-from-schiphol/",
+    "title": "Schiphol | Assistance for departures from Schiphol",
+    "publisher": "Royal Schiphol Group",
+    "retrieved_at": "2026-11-28",
+    "method": "browser",
+    "snapshot_sha256": "725524731e34632efff14310a5e97a474c4e70c29014cfae191b60d6f569cf56"
   }
 ]

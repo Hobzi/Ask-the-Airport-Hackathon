@@ -25,6 +25,19 @@ PASS (offline): 92 entries; 16 sources; 0 errors
 ```
 Full final online/strict output will be recorded at the end of this continuation.
 
+Priority 2 adds 7 entries: assistance **19 → 26**, total **92 → 99**,
+sources **16 → 18**. Browser sources:
+[requesting assistance](https://www.schiphol.nl/en/assistance/request/) and
+[departure assistance](https://www.schiphol.nl/en/assistance/for-departures-from-schiphol/)
+(Step 3 opened before capturing rendered text). Closed: 48-hour airline request,
+late request, arrival reporting, pickup categories, departure-hall assistance desk
+and hidden-disability lanyard. Exact individual call-point locations remain open:
+the page links its map to a PDF on assets.ctfassets.net, outside the allowed domains.
+No bot challenge encountered. `python scripts/validate_kb.py`:
+```text
+PASS (offline): 99 entries; 18 sources; 0 errors
+```
+
 The report below is the **historical first-run report**, retained as provenance;
 its zero operational counts and download-only evidence policy are superseded by
 this continuation and the current README/validator.
