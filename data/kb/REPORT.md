@@ -78,6 +78,21 @@ Arrivals Lost & Found opening hours are not asserted. No new bot challenges.
 PASS (offline): 126 entries; 27 sources; 0 errors
 ```
 
+Priority 6 adds 10 entries: checkin **0 → 5**, security **13 → 18**,
+total **126 → 136**, sources **27 → 30**. Browser sources:
+[preparing for a flight](https://www.schiphol.nl/en/prepare-for-your-flight-at-schiphol/)
+(arrival FAQ expanded), [check-in](https://www.schiphol.nl/en/prepare-for-your-flight-at-schiphol/check-in/),
+and [security](https://www.schiphol.nl/en/prepare-for-your-flight-at-schiphol/prepare-for-security/).
+Closed: current arrival-advice route, extra time circumstances, check-in desks and
+kiosks, liquids/electronics in bags, empty bottles/pockets and outerwear.
+No universal arrival deadline is inferred. Check-in's general self-service airline
+list differs from its hall-specific list (Aegean/Easyjet); those assignments are
+omitted. Medical/baby-food exceptions and full prohibited-item rules remain open.
+No new bot challenges. `python scripts/validate_kb.py`:
+```text
+PASS (offline): 136 entries; 30 sources; 0 errors
+```
+
 The report below is the **historical first-run report**, retained as provenance;
 its zero operational counts and download-only evidence policy are superseded by
 this continuation and the current README/validator.

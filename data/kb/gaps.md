@@ -13,6 +13,13 @@ https://assets.ctfassets.net/biom0eqyyi6b/2tae1XfMGSG6SsKBV6MaP7/8c530bf8181e8a5
 which is outside the allowed domains and was not opened or used as evidence.
 Remaining priorities are still open until explicitly closed in this section.
 
+Priority 6 closes Schiphol arrival-advice route, desk lookup, kiosk colours,
+extra-time circumstances and basic security preparation. No fixed arrival deadline
+or individual eligibility is inferred. The check-in page's general self-service
+airline list differs from its hall-specific list (Aegean/Easyjet); airline-to-hall
+drop-off assignments are omitted as unclear. Full prohibited-item lists,
+medicine documentation and baby-food exceptions remain unverified locally.
+
 Priority 5 closes Lost & Found reporting, Kelderplein/Holland Boulevard desks,
 collection/delivery, checked-baggage airline contact, and basic luggage storage
 location/hours/maximum durations. Still open: Arrivals Lost & Found desk hours;
