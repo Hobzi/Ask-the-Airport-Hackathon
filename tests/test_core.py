@@ -87,6 +87,23 @@ def test_chat_shows_sourced_pharmacy_directions_and_hours():
     assert any(fact["kind"] == "uncertainty" and "Pier D" in fact["text"] for fact in result["facts"])
 
 
+@pytest.mark.parametrize("flight", ["", " KL1234"])
+def test_chat_gives_cancellation_assistance_before_legal_details(flight):
+    message = f"My flight{flight} was cancelled and I use a wheelchair. Where can I get help?"
+    response = TestClient(app).post("/api/chat", json={"message": message})
+
+    assert response.status_code == 200
+    result = response.json()
+    facts = result["facts"]
+    assistance = next(i for i, fact in enumerate(facts) if fact["source_id"] == "svc-assistance")
+    assert "check-in desk" in facts[assistance]["text"]
+    assert assistance < next(i for i, fact in enumerate(facts) if fact["kind"] == "right")
+    assert {"eu261", "eu1107", "svc-assistance"} <= {source["id"] for source in result["sources"]}
+    if not flight:
+        assert any(fact["kind"] == "uncertainty" and "Enter your flight number" in fact["text"] for fact in facts)
+        assert all(fact["source_id"] != "schiphol" for fact in facts)
+
+
 def test_unverified_law_and_service_text_are_withheld(monkeypatch):
     service = dict(kb.service("assistance"), verified=False, where="unverified directions")
     article = dict(kb.articles_for("reduced_mobility")[0], verified=False, text="unverified legal text")
@@ -95,9 +112,9 @@ def test_unverified_law_and_service_text_are_withheld(monkeypatch):
     answer = compose(intent.rule_parse("I use a wheelchair"))
 
     assert kinds(answer) == ["uncertainty", "uncertainty"]
-    assert "consult the official source" in answer.facts[0].text
-    assert "unverified legal text" not in answer.facts[0].text
-    assert "unverified directions" not in answer.facts[1].text
+    assert "unverified directions" not in answer.facts[0].text
+    assert "consult the official source" in answer.facts[1].text
+    assert "unverified legal text" not in answer.facts[1].text
     assert set(answer.sources) == {"eu1107", "svc-assistance"}
 
 

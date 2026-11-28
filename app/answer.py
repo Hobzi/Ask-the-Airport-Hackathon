@@ -145,6 +145,11 @@ def compose(parsed: dict, spot_id: str | None = None) -> Answer:
         return ans
 
     disruption = _flight_facts(ans, flight, "boarding" in topics, freshness) if flight else None
+    if "reduced_mobility" in topics:
+        _service_fact(ans, "assistance")
+    if not flight and "cancelled" in topics:
+        ans.add(Fact("Enter your flight number to check the status reported by Schiphol.",
+                     airport.id, "uncertainty"), airport)
     if disruption == "cancelled" or "cancelled" in topics:
         _law_facts(ans, "cancelled")
     elif disruption == "delayed" or "delayed" in topics:
@@ -153,7 +158,6 @@ def compose(parsed: dict, spot_id: str | None = None) -> Answer:
         _law_facts(ans, "rights")
     if "reduced_mobility" in topics:
         _law_facts(ans, "reduced_mobility")
-        _service_fact(ans, "assistance")
     if "pharmacy" in topics:
         _service_fact(ans, "pharmacy")
 

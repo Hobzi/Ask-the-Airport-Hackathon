@@ -16,6 +16,16 @@ Tests: `pytest -q`
 
 Without keys the app still runs: flights come from a **synthetic snapshot** (labelled in the UI), and answers use English templates without an LLM.
 
+### Demo smoke test
+
+With the app running in snapshot mode, try these questions in the browser.
+
+| Question | Check in the answer |
+|---|---|
+| When does boarding for KL0645 start? | Boarding at E18 and the published boarding time, with a synthetic-data label. |
+| My flight KL1234 was cancelled and I use a wheelchair. Where can I get help? | Airline and airport assistance steps, followed by sourced passenger rights. |
+| Is there a pharmacy at the airport and when is it open? | Directions before and after security, 24/7 opening hours and a Schiphol source. |
+
 ## How it works
 ```
 question → intent (rules first, LLM only if rules find nothing)
