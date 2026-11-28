@@ -13,6 +13,16 @@ https://assets.ctfassets.net/biom0eqyyi6b/2tae1XfMGSG6SsKBV6MaP7/8c530bf8181e8a5
 which is outside the allowed domains and was not opened or used as evidence.
 Remaining priorities are still open until explicitly closed in this section.
 
+Priority 7 closes selected parking addresses/reservation/P3 shuttle, taxi rank and
+app pickup, ticket-machine positions and Amsterdam bus route numbers. Bus station
+renovation is recorded: no fixed bay is inferred. Current public-transport URL is
+`/en/from-to-schiphol/by-public-transport/`; the older `/public-transport/` displays
+a missing-page message. Still open: live times, fares, bus bay changes, exhaustive
+parking conditions. Parking's universal ten-minute terminal-access claim differs
+from the 10–15-minute P12 table; no universal walking/transfer time is included.
+Bus Travel Ticket wording referring to every Amsterdam train station is unclear
+and excluded. No ticket eligibility or routing is inferred from that wording.
+
 Priority 6 closes Schiphol arrival-advice route, desk lookup, kiosk colours,
 extra-time circumstances and basic security preparation. No fixed arrival deadline
 or individual eligibility is inferred. The check-in page's general self-service

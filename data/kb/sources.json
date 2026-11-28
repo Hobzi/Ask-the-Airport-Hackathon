@@ -210,5 +210,37 @@
     "retrieved_at": "2026-11-28",
     "method": "browser",
     "snapshot_sha256": "aee67364d68adbccc1603ff0f8a3ae467625c63d941e9620bce144aab70c409e"
+  },
+  {
+    "url": "https://www.schiphol.nl/en/parking/",
+    "title": "Parking at Schiphol | View all official parking locations",
+    "publisher": "Royal Schiphol Group",
+    "retrieved_at": "2026-11-28",
+    "method": "browser",
+    "snapshot_sha256": "9df6bc27cb4eb078614728ce48700e8c6720be0ae59eb7cd3870ca3e8e7331a4"
+  },
+  {
+    "url": "https://www.schiphol.nl/en/from-to-schiphol/taxi/",
+    "title": "Schiphol | Official taxi from Schiphol airport | See how it works",
+    "publisher": "Royal Schiphol Group",
+    "retrieved_at": "2026-11-28",
+    "method": "browser",
+    "snapshot_sha256": "2378dcabc33848420fcab357cb88dd52baa8c25e513b88cdf9e4beda7f12b87f"
+  },
+  {
+    "url": "https://www.schiphol.nl/en/from-to-schiphol/by-public-transport/",
+    "title": "Schiphol | Plan your journey to/from Schiphol by public transport",
+    "publisher": "Royal Schiphol Group",
+    "retrieved_at": "2026-11-28",
+    "method": "browser",
+    "snapshot_sha256": "60e271c87104f4659b763957ae35fbcf80104a12a8ffa18cec95dcaa6e969a06"
+  },
+  {
+    "url": "https://www.schiphol.nl/en/from-to-schiphol/by-public-transport/bus/",
+    "title": "Schiphol | Travelling to Schiphol airport by bus | View bus-routes",
+    "publisher": "Royal Schiphol Group",
+    "retrieved_at": "2026-11-28",
+    "method": "browser",
+    "snapshot_sha256": "e3454d74a7857d2c5333106d6518bcd52a116aa052a8e95577b76286d82a72af"
   }
 ]

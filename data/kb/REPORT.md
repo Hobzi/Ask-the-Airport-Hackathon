@@ -93,6 +93,26 @@ No new bot challenges. `python scripts/validate_kb.py`:
 PASS (offline): 136 entries; 30 sources; 0 errors
 ```
 
+Priority 7 adds 8 entries: parking **0 → 3**, transport **13 → 18**,
+total **136 → 144**, sources **30 → 34**. Browser sources:
+[parking](https://www.schiphol.nl/en/parking/),
+[taxi](https://www.schiphol.nl/en/from-to-schiphol/taxi/),
+[public transport](https://www.schiphol.nl/en/from-to-schiphol/by-public-transport/),
+[bus](https://www.schiphol.nl/en/from-to-schiphol/by-public-transport/bus/).
+Parking lacks a `main` element: captured rendered body text from its page heading
+to before the footer instead. Closed: selected parking addresses/reservation and
+P3 shuttle, taxi rank/app-pickup route, ticket-machine positions, 397/N97 routes
+and bus-station renovation warning. The old `/public-transport/` URL displayed a
+missing-page screen; the current path was discovered from the taxi page's link.
+No bus bay is fixed during renovation. Parking says all terminals are reachable
+within ten minutes but its P12 table says 10–15 minutes; no universal transfer
+time was added. Bus page's Travel Ticket wording about every Amsterdam train
+station is unclear; omitted. Fares, live timetables and exhaustive parking rules
+remain open. No new bot challenges. `python scripts/validate_kb.py`:
+```text
+PASS (offline): 144 entries; 34 sources; 0 errors
+```
+
 The report below is the **historical first-run report**, retained as provenance;
 its zero operational counts and download-only evidence policy are superseded by
 this continuation and the current README/validator.
