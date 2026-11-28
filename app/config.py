@@ -7,11 +7,13 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 load_dotenv(ROOT / ".env")
 
-SCHIPHOL_BASE_URL = os.getenv("SCHIPHOL_BASE_URL", "https://api.schiphol.nl/public-flights")
-SCHIPHOL_APP_ID = os.getenv("SCHIPHOL_APP_ID", "")
-SCHIPHOL_APP_KEY = os.getenv("SCHIPHOL_APP_KEY", "")
-SCHIPHOL_API_TOKEN = os.getenv("SCHIPHOL_API_TOKEN", "")
-SCHIPHOL_POLL_SECONDS = int(os.getenv("SCHIPHOL_POLL_SECONDS", "90"))
+# Schiphol developer portal (2026): OAuth2 client credentials -> 30-minute bearer token.
+# SCHIPHOL_APP_ID / SCHIPHOL_APP_KEY are the old names, still accepted.
+SCHIPHOL_CLIENT_ID = os.getenv("SCHIPHOL_CLIENT_ID") or os.getenv("SCHIPHOL_APP_ID", "")
+SCHIPHOL_CLIENT_SECRET = os.getenv("SCHIPHOL_CLIENT_SECRET") or os.getenv("SCHIPHOL_APP_KEY", "")
+SCHIPHOL_API_URL = os.getenv("SCHIPHOL_API_URL", "https://api.schiphol.nl/public/public-flights/v4")
+SCHIPHOL_TOKEN_URL = os.getenv("SCHIPHOL_TOKEN_URL", "https://api.auth.schiphol.nl/oauth/token")
+SCHIPHOL_AUDIENCE = os.getenv("SCHIPHOL_AUDIENCE", "https://api.schiphol.nl/public")
 
 LLM_BASE_URL = os.getenv("LLM_BASE_URL", "").rstrip("/")
 LLM_API_KEY = os.getenv("LLM_API_KEY", "")
@@ -21,7 +23,7 @@ STALE_AFTER_SECONDS = 10 * 60
 
 
 def schiphol_configured() -> bool:
-    return bool(SCHIPHOL_API_TOKEN or (SCHIPHOL_APP_ID and SCHIPHOL_APP_KEY))
+    return bool(SCHIPHOL_CLIENT_ID and SCHIPHOL_CLIENT_SECRET)
 
 
 def llm_configured() -> bool:

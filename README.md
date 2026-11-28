@@ -16,19 +16,29 @@ Tests: `pytest -q`
 
 Without keys the app still runs: flights come from a **synthetic snapshot** (labelled in the UI), and answers use English templates without an LLM.
 
+### Demo smoke test
+
+With the app running in snapshot mode, try these questions in the browser.
+
+| Question | Check in the answer |
+|---|---|
+| When does boarding for KL0645 start? | Boarding at E18 and the published boarding time, with a synthetic-data label. |
+| My flight KL1234 was cancelled and I use a wheelchair. Where can I get help? | Airline and airport assistance steps, followed by sourced passenger rights. |
+| Is there a pharmacy at the airport and when is it open? | Directions before and after security, 24/7 opening hours and a Schiphol source. |
+
 ## How it works
 ```
 question → intent (rules first, LLM only if rules find nothing)
          → facts from: Schiphol flight cache · law knowledge base · airport services
          → answer built from facts only (deterministic, no LLM)
-         → optional LLM translation, accepted only if the validator finds no changed numbers/codes
+         → optional LLM translation, accepted only when each line preserves its literal fact values
 ```
 - `app/schiphol.py`: Schiphol API adapter, status codes and priority, background poller (limit 100 req/min, honours `Retry-After`)
-- `app/answer.py`: composes the answer from facts; every fact has a `source_id`
-- `app/validator.py`: rejects LLM output that adds or changes numbers, times, gates or codes
-- `app/intent.py`: keyword/regex intents (multilingual) + optional LLM fallback
-- `data/laws.json`: EU261 and Reg. 1107/2006 summaries with article references (`verified` flag)
-- `data/zones.json`: QR spots and airport services (placeholders until verified)
+- `app/answer.py` attaches a source to each fact and uses published boarding times and delay details alongside the primary flight status.
+- `app/validator.py` checks the count and order of numbers, times, codes and URLs in each translated line. This check covers literal values only. Rejected translations fall back to the English template.
+- `app/intent.py` extracts flight numbers from the passenger's message, prefers matches found in the Schiphol cache and uses keyword rules with an optional LLM fallback for topics.
+- `data/laws.json` holds source-checked summaries for EU261 and Regulation 1107/2006. Only entries marked `verified: true` are shown as rights.
+- `data/zones.json` holds sourced Schiphol pharmacy and mobility assistance details, plus demo QR spot labels.
 
 Uncertainty is shown, not hidden: unknown status codes, missing gate, unknown flight, unverified service data, stale or snapshot data.
 The assistant only reads data. It refuses requests to send money or act on someone's behalf.
@@ -39,12 +49,11 @@ The assistant only reads data. It refuses requests to send money or act on someo
 | Flights | [Schiphol Public Flight API](https://developer.schiphol.nl/) | Free for non-commercial use, registration |
 | Passenger rights | [Regulation (EC) 261/2004](https://eur-lex.europa.eu/eli/reg/2004/261/oj), EUR-Lex | © European Union, reuse allowed |
 | Reduced mobility | [Regulation (EC) 1107/2006](https://eur-lex.europa.eu/eli/reg/2006/1107/oj), EUR-Lex | © European Union, reuse allowed |
-| Airport services | [schiphol.nl](https://www.schiphol.nl/en/) (TODO) | |
+| Airport services | [Schiphol pharmacy](https://www.schiphol.nl/en/at-schiphol/services/pharmacy/), [requesting assistance](https://www.schiphol.nl/en/assistance/request/) | |
 | Demo flights | `data/flights_snapshot.json` | Synthetic, made up for the demo |
 
 ## TODO
 - [ ] Schiphol key: check the v4 field names in `normalize()` against a real response
 - [ ] Perun: set `LLM_BASE_URL` / `LLM_MODEL`
-- [ ] Check every `laws.json` entry against EUR-Lex and set `verified: true`
-- [ ] Fill in `zones.json` services (pharmacy, assistance) from schiphol.nl
+- [ ] Update the EU261 summaries before [Regulation (EU) 2026/2202](https://eur-lex.europa.eu/eli/reg/2026/2202/oj) applies on 23 October 2027
 - [ ] QR codes for the demo spots

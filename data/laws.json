@@ -1,30 +1,33 @@
 {
-  "_note": "Paraphrased summaries with article references. Before the demo, check every entry against the official EUR-Lex text and set verified=true.",
+  "_note": "Paraphrased summaries checked against the cited sources on 2026-11-28. EU261 summaries cover the rules applicable before Regulation (EU) 2026/2202 applies on 2027-10-23.",
   "sources": {
     "eu261": {"title": "Regulation (EC) No 261/2004 (air passenger rights)", "url": "https://eur-lex.europa.eu/eli/reg/2004/261/oj"},
-    "eu1107": {"title": "Regulation (EC) No 1107/2006 (passengers with reduced mobility)", "url": "https://eur-lex.europa.eu/eli/reg/2006/1107/oj"}
+    "eu1107": {"title": "Regulation (EC) No 1107/2006 (passengers with reduced mobility)", "url": "https://eur-lex.europa.eu/eli/reg/2006/1107/oj"},
+    "europa-air-rights": {"title": "Your Europe: Air passenger rights", "url": "https://europa.eu/youreurope/citizens/travel/passenger-rights/air/"}
   },
   "articles": [
-    {"id": "eu261-3", "source": "eu261", "ref": "EU261 Art. 3", "verified": false,
-     "text": "Applies to flights departing from an EU airport, and to flights into the EU operated by an EU airline."},
-    {"id": "eu261-5", "source": "eu261", "ref": "EU261 Art. 5", "verified": false,
-     "text": "If your flight is cancelled, the airline must offer you assistance (Art. 8 and 9). Compensation (Art. 7) may also apply, unless you were told at least 14 days in advance or the cancellation was caused by extraordinary circumstances."},
-    {"id": "eu261-6", "source": "eu261", "ref": "EU261 Art. 6", "verified": false,
-     "text": "For long delays (2 h for flights up to 1500 km, 3 h for 1500-3500 km, 4 h for longer flights) the airline must provide care (Art. 9). From a 5 h delay you can choose a refund (Art. 8)."},
-    {"id": "eu261-7", "source": "eu261", "ref": "EU261 Art. 7", "verified": false,
-     "text": "Compensation is EUR 250 (up to 1500 km), EUR 400 (intra-EU over 1500 km and other flights 1500-3500 km) or EUR 600 (other flights). Whether it applies depends on the reason for the disruption, which only the airline knows."},
-    {"id": "eu261-8", "source": "eu261", "ref": "EU261 Art. 8", "verified": false,
-     "text": "You can choose: a refund of the ticket within 7 days, or re-routing to your destination at the earliest opportunity or at a later date of your choice."},
-    {"id": "eu261-9", "source": "eu261", "ref": "EU261 Art. 9", "verified": false,
-     "text": "While you wait, the airline must offer meals and refreshments in reasonable relation to the waiting time, two phone calls or emails, and a hotel plus transport to it if an overnight stay is needed."},
-    {"id": "eu261-11", "source": "eu261", "ref": "EU261 Art. 11", "verified": false,
-     "text": "Passengers with reduced mobility and their companions get priority, and care as soon as possible."},
-    {"id": "eu1107-7", "source": "eu1107", "ref": "Reg. 1107/2006 Art. 7-8", "verified": false,
-     "text": "The airport must provide assistance to passengers with reduced mobility free of charge. Notify the airline or travel agent at least 48 hours before departure; without notice the airport must still make all reasonable efforts to help."}
+    {"id": "eu261-3", "source": "eu261", "ref": "EU261 Art. 3", "verified": true,
+     "text": "These rights generally cover departures from EU airports and flights from outside the EU into the EU operated by an EU airline. Conditions include a confirmed booking and, outside of cancellations, timely check-in. Benefits and assistance already received in the country of departure can affect coverage for inbound flights."},
+    {"id": "eu261-5", "source": "eu261", "ref": "EU261 Art. 5", "verified": true,
+     "text": "For a covered cancellation, the operating airline must offer reimbursement or rerouting and provide applicable care. Compensation may depend on when the airline notified you, the timing of any replacement flight, and whether the airline can prove the cancellation was caused by extraordinary circumstances it could not reasonably avoid."},
+    {"id": "eu261-6", "source": "eu261", "ref": "EU261 Art. 6", "verified": true,
+     "text": "Care starts at an expected departure delay of 2 hours for flights up to 1500 km, 3 hours for longer intra-EU flights and other flights over 1500 km up to 3500 km, or 4 hours for other flights. If the new departure is expected the next day or later, hotel accommodation and transport are also covered. From 5 hours of delay you can choose reimbursement and, where applicable, a return flight."},
+    {"id": "eu261-7", "source": "eu261", "ref": "EU261 Art. 7", "verified": true,
+     "text": "If compensation is due, the standard amounts are EUR 250 for flights up to 1500 km, EUR 400 for longer intra-EU flights and other flights over 1500 km up to 3500 km, or EUR 600 for other flights. The airline may halve the amount in qualifying rerouting cases. A flight status alone cannot establish eligibility."},
+    {"id": "eu261-8", "source": "eu261", "ref": "EU261 Art. 8", "verified": true,
+     "text": "Where the right applies, you can choose a refund within 7 days with a return to your original departure point where applicable, rerouting at the earliest opportunity, or rerouting at a later date subject to seat availability."},
+    {"id": "eu261-9", "source": "eu261", "ref": "EU261 Art. 9", "verified": true,
+     "text": "Where care is due, it includes free meals and drinks appropriate to the wait, 2 calls or messages, and accommodation with transport when an additional stay is necessary."},
+    {"id": "eu261-11", "source": "eu261", "ref": "EU261 Art. 11", "verified": true,
+     "text": "Airlines must give priority to carrying passengers with reduced mobility and those accompanying them, as well as unaccompanied children. In covered cancellations, denied boarding or delays of any length, these passengers are entitled to care as soon as possible."},
+    {"id": "eu1107-7", "source": "eu1107", "ref": "Reg. 1107/2006 Art. 7-8", "verified": true,
+     "text": "Airports covered by the regulation provide mobility assistance free of charge. Request it through your airline, its agent or your tour operator at least 48 hours before departure and arrive at the agreed time. With late or no notice, the airport must still make reasonable efforts to help."},
+    {"id": "eu-arrival-delay", "source": "europa-air-rights", "ref": "Compensation for arrival delays", "verified": true,
+     "text": "For a covered journey, arriving at your final destination at least 3 hours late may qualify for compensation. The airline can refuse compensation if it proves the delay was caused by extraordinary circumstances it could not reasonably avoid."}
   ],
   "intent_articles": {
-    "cancelled": ["eu261-5", "eu261-8", "eu261-9", "eu261-7"],
-    "delayed": ["eu261-6", "eu261-9", "eu261-7"],
+    "cancelled": ["eu261-3", "eu261-5", "eu261-8", "eu261-9", "eu261-7"],
+    "delayed": ["eu261-3", "eu261-6", "eu261-9", "eu-arrival-delay", "eu261-7"],
     "reduced_mobility": ["eu1107-7", "eu261-11"],
     "rights": ["eu261-3", "eu261-5", "eu261-6", "eu261-7"]
   }

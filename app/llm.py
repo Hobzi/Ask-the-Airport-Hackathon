@@ -30,20 +30,25 @@ async def _complete(system: str, user: str, json_mode: bool = False) -> str | No
 
 async def chat_json(system: str, user: str) -> dict | None:
     out = await _complete(system, user, json_mode=True)
+    if not isinstance(out, str):
+        return None
     try:
-        return json.loads(out) if out else None
+        data = json.loads(out)
     except json.JSONDecodeError:
         return None
+    return data if isinstance(data, dict) else None
 
 
 async def translate_lines(lines: list[str], lang: str) -> list[str] | None:
     """Translate fact lines one-to-one. The validator decides if the result may be shown."""
     out = await chat_json(
         "Translate each string into the target language. Keep every number, time, code, "
-        "flight number, gate and article reference exactly as is. Add nothing. "
+        "flight number, gate, article reference and URL exactly as is and in the same order. "
+        "Add nothing. "
         'Reply as JSON: {"lines": [...]} with the same count and order.',
         json.dumps({"target_language": lang, "lines": lines}, ensure_ascii=False),
     )
-    if not out or len(out.get("lines", [])) != len(lines):
+    translated = out.get("lines") if out is not None else None
+    if not isinstance(translated, list) or not all(isinstance(line, str) for line in translated):
         return None
-    return out["lines"]
+    return translated
