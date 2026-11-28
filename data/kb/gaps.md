@@ -1,91 +1,108 @@
 # Unanswered questions and excluded evidence
 
-## Continuation status — 2026-11-28
+Status: **2026-11-28**, after the browser continuation. There are 147 entries;
+coverage and exact validation output are in [REPORT.md](REPORT.md). A research lead
+or inaccessible page does not authorize an answer. Never infer a missing fact.
 
-The historical gaps below describe the first run. Browser verification now closes
-disruption contact routes and service/information-desk locations, plus four
-transfer-desk listings and missed/cancelled-flight help. See REPORT.md and sources.json.
-No bot challenges encountered on Schiphol in this continuation so far.
-Assistance booking/reporting, pickup categories and departure-hall help are now
-covered by the request and departure pages. Exact individual call-point locations
-remain open: the request page links its map to
-https://assets.ctfassets.net/biom0eqyyi6b/2tae1XfMGSG6SsKBV6MaP7/8c530bf8181e8a5042bff604627f51f5/Locaties_meldpalen_op_Schiphol_voor_op_website.pdf
-which is outside the allowed domains and was not opened or used as evidence.
-Remaining priorities are still open until explicitly closed in this section.
+## Remaining gaps by priority
 
-Priority 8 now has browser-verified Sturgeon operative-part entries. The old Curia
-link redirected to InfoCuria, where the full judgment rendered after settling.
-The three entries cover delay/cancellation distinction, final-arrival threshold
-and extraordinary-circumstances proof. Technical-fault case law, compensation
-bands/reductions and subsequent judgments are not comprehensively covered.
-This does not close the missing EU261/1107 article-by-article primary-text gap.
+1. **Disruptions and transfers — partly closed.** Airline rebooking contact,
+   Arrivals 2 information point, departure-hall service desks, missed/cancelled
+   connection help and T2/T4/T6/T9 listings are now verified from
+   [travel support](https://www.schiphol.nl/en/prepare-for-your-flight-at-schiphol/travel-support-schiphol/)
+   and [transfer desks](https://www.schiphol.nl/en/at-schiphol/services/transferdesk/).
+   The generic airline-to-desk prose mentions more desks than the four listing
+   cards; an exhaustive airline assignment is not inferred. Individual itinerary
+   transfer/security/visa eligibility and minimum connection times remain open.
+2. **Assistance — booking/reporting closed; exact call-point map open.**
+   [Requesting assistance](https://www.schiphol.nl/en/assistance/request/) and
+   [departures](https://www.schiphol.nl/en/assistance/for-departures-from-schiphol/)
+   support the added request, late-request, pickup and departure-hall help entries.
+   Individual call-point positions are in a PDF hosted outside the allowed domains:
+   https://assets.ctfassets.net/biom0eqyyi6b/2tae1XfMGSG6SsKBV6MaP7/8c530bf8181e8a5042bff604627f51f5/Locaties_meldpalen_op_Schiphol_voor_op_website.pdf
+   It was not opened or used as evidence. No precise mapped position is guessed.
+3. **EU261 Articles 4–9/11 and Regulation 1107/2006 primary text — still open.**
+   https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32004R0261
+   — **bot challenge**, 2026-11-28. Normal download after robots permission returned
+   HTTP 202 with AWS WAF `challenge.js` and “In order to continue, we need to verify
+   that you're not a robot.” Stopped all access to eur-lex.europa.eu immediately;
+   no browser attempt, alternate endpoint, challenge execution, spoofing or retry.
+   Regulation 1107/2006 was consequently not retried. No direct regulation-text
+   entries accepted. The first run also saw a future 2027 consolidation and a
+   historical Article 17 reporting deadline; neither is a current entitlement.
+4. **Facilities — basic coverage closed; details remain.** Pharmacy, first aid,
+   Wi-Fi, ATM existence/currency exchange, powerbanks, meditation/prayer and Baby
+   Care Lounge now have browser evidence. Still open: exact ATM positions, Boots
+   opening hours, all Travelex desks, ordinary sockets elsewhere, and family
+   services beyond the Baby Care Lounge. The Baby Care Lounge's intercontinental
+   traveller access restriction is retained. Travelex promotion and powerbank
+   purchase price were omitted as changeable commercial offers.
+5. **Lost property and storage — partly closed.**
+   [Lost & Found](https://www.schiphol.nl/en/at-schiphol/services/lost-found-objects/)
+   supports reporting/collection, Kelderplein and Holland Boulevard desks, checked
+   baggage airline contact and items left on planes. Arrivals desk hours remain
+   unverified. Prose names Lounge 1, but the after-security tab lists only Holland
+   Boulevard; Lounge 1 was omitted pending clarification.
+   [Storage](https://www.schiphol.nl/en/at-schiphol/services/luggage-storage/)
+   now supports location, hours, limits and collection before security. Locker
+   price lacks a displayed charging period, so no tariff is asserted. Other
+   storage and purchase prices were not added in this continuation.
+6. **Arrival/check-in/security — basic preparation closed; exceptions open.**
+   Current Schiphol pages support airline arrival-advice route, extra-time
+   circumstances, desk lookup, kiosk colours and screening preparation. No fixed
+   arrival deadline is inferred. The [check-in page](https://www.schiphol.nl/en/prepare-for-your-flight-at-schiphol/check-in/)
+   general self-service airline list differs from its hall-specific list for
+   Aegean/Easyjet; airline-to-hall drop-off assignments are omitted. Full prohibited
+   items, medical documentation, baby-food exceptions and individual screening
+   exceptions remain unverified locally. General EU entries are narrower guidance.
+7. **Parking/taxi/bus — basic coverage closed; live details open.** Selected
+   addresses/reservation/P3 shuttle, official taxi rank/app pickup, ticket machines,
+   397/N97 routes and bus renovation warning are retained. No current fare,
+   live timetable, fixed bus bay or exhaustive parking conditions are inferred.
+   Old https://www.schiphol.nl/en/from-to-schiphol/public-transport/ displayed a
+   missing-page screen. The current [public-transport page](https://www.schiphol.nl/en/from-to-schiphol/by-public-transport/)
+   was found via the taxi page. Parking's universal ten-minute terminal-access
+   claim differs from the P12 table's 10–15 minutes; no universal transfer time
+   added. Bus Travel Ticket wording about every Amsterdam train station is
+   unclear and excluded; no eligibility or routing inferred from it.
+8. **Sturgeon — prior access gap closed, broader law still incomplete.** The old
+   [Curia document](https://curia.europa.eu/juris/document/document.jsf?docid=73703&doclang=EN)
+   redirected to [the full InfoCuria judgment](https://infocuria.curia.europa.eu/tabs/document?source=document&docid=73703&doclang=EN),
+   which rendered after settling. Three entries cover the operative-part
+   delay/cancellation distinction, final-arrival threshold and extraordinary-
+   circumstances exception. Compensation bands/reductions, technical-fault cases,
+   subsequent judgments and complete present-day eligibility remain incomplete.
+   This does not replace the missing direct regulation article coverage.
 
-Priority 7 closes selected parking addresses/reservation/P3 shuttle, taxi rank and
-app pickup, ticket-machine positions and Amsterdam bus route numbers. Bus station
-renovation is recorded: no fixed bay is inferred. Current public-transport URL is
-`/en/from-to-schiphol/by-public-transport/`; the older `/public-transport/` displays
-a missing-page message. Still open: live times, fares, bus bay changes, exhaustive
-parking conditions. Parking's universal ten-minute terminal-access claim differs
-from the 10–15-minute P12 table; no universal walking/transfer time is included.
-Bus Travel Ticket wording referring to every Amsterdam train station is unclear
-and excluded. No ticket eligibility or routing is inferred from that wording.
+No bot challenge was encountered on Schiphol or Curia in this continuation.
+No contradiction with the original 81 entries was found in the collected Sturgeon
+holdings. The original entries are unchanged. No full regulation article-level
+contradiction review can be claimed while those texts remain uncollected.
 
-Priority 6 closes Schiphol arrival-advice route, desk lookup, kiosk colours,
-extra-time circumstances and basic security preparation. No fixed arrival deadline
-or individual eligibility is inferred. The check-in page's general self-service
-airline list differs from its hall-specific list (Aegean/Easyjet); airline-to-hall
-drop-off assignments are omitted as unclear. Full prohibited-item lists,
-medicine documentation and baby-food exceptions remain unverified locally.
+## First-run exclusions still applicable
 
-Priority 5 closes Lost & Found reporting, Kelderplein/Holland Boulevard desks,
-collection/delivery, checked-baggage airline contact, and basic luggage storage
-location/hours/maximum durations. Still open: Arrivals Lost & Found desk hours;
-Lounge 1 desk status (prose names it but the after-security listing only shows
-Holland Boulevard). No locker tariff is given because its displayed price lacks
-a charging period. Other commercial storage/purchase tariffs were not added.
+- [Your Europe main air-rights page](https://europa.eu/youreurope/citizens/travel/passenger-rights/air/index_en.htm)
+  stated a 3,000 km middle assistance band, whereas the EU261 Article 6 text read
+  in the first run stated 3,500 km. The page was excluded in full and has not been
+  reinstated. The [separate air-rights FAQ](https://europa.eu/youreurope/citizens/travel/passenger-rights/air/faq/index_en.htm)
+  gave a blanket two-hour care statement without distance qualifications and was
+  likewise excluded. The retained reduced-mobility FAQ is a different page.
+- [NS airport overview](https://www.ns.nl/en/travel/destinations/taking-the-train-to-the-airport)
+  included a fare labelled 2025; excluded in full. The 16/17-minute route figures
+  seen in the first run were not resolved into a fixed journey time. No fixed
+  platform is inferred; retained train entries use other official NS pages.
+- [NS general check-in/out](https://www.ns.nl/en/travel/check-in-check-out)
+  had an unclear starting event for its six-hour deadline; page not used.
+- English ILT passenger-rights pages failed TLS certificate-chain verification.
+  Verification was not disabled; Dutch official pages supplied retained guidance.
+  Denied-boarding complaint procedures are not generalized to delay/cancellation.
+- Baggage written-claim deadlines from the excluded main Your Europe page were
+  not retained. No unspecified clock start is invented. Airline hold-baggage
+  liability and local damage-reporting details remain incomplete.
+- Individual eGate/EES, residence/nationality, passport/Schengen transfer and visa
+  eligibility are not determined by the retained general entries. No personal
+  eligibility decision is inferred from a snippet or a broad category alone.
 
-Priority 4 now covers pharmacy, first aid, Wi-Fi, currency exchange/ATM existence,
-B-pier powerbank stations, Meditation Centre and Baby Care Lounge from browser
-snapshots. Location/hours fields use literal page strings. Still open:
-ATM-specific positions, exhaustive exchange-office coverage, Boots opening hours,
-ordinary charging sockets and family services beyond the Baby Care Lounge.
-Currency-page promotional discount and powerbank purchase price were deliberately
-omitted as changeable commercial offers. No price inference is made.
-
-Priority 3: https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32004R0261
-— **bot challenge** on 2026-11-28. Normal download, after robots permission,
-returned HTTP 202 containing AWS WAF challenge.js and the explicit message
-"In order to continue, we need to verify that you're not a robot."
-Stopped using the entire eur-lex.europa.eu domain immediately; no browser attempt,
-alternate endpoint, cookie/header spoofing or challenge execution. Consequently
-EU261 Articles 4–9/11 and Regulation 1107/2006 primary text remain uncollected.
-
-Collection date: **2026-11-28**. Missing information is intentional. A page being listed below is not permission for the chatbot to answer from it. No fact from an inaccessible page was promoted into an entry. `Not found` below includes failure to find a version that can pass the required fresh standard-library download and literal-quote check.
-
-## Five most important gaps
-
-1. **Where exactly should a stranded passenger go, and what do EU261 Articles 1–17 say?** Schiphol's operational pages return HTTP 403 to direct downloads; [disruption support](https://www.schiphol.nl/en/prepare-for-your-flight-at-schiphol/travel-support-schiphol/) was opened through the web reader but cannot pass the independent `urllib` check. [Transfer desks](https://www.schiphol.nl/en/at-schiphol/services/transferdesk/) also failed direct download. The actual [EU261 original text](https://eur-lex.europa.eu/legal-content/EN/TXT/?qid=1476179175834&uri=CELEX:32004R0261) downloaded successfully twice, but returned HTTP 202 on online validation and all three subsequent retries. Its 46 primary-law draft entries were removed. No article-by-article primary-law coverage, desk T-number, gate range or desk hours are claimed. The main Your Europe air-rights page was also excluded in full because of the conflict described below; retained rights entries use Dutch authority pages.
-2. **How is assistance booked and collected specifically at Schiphol, and what does Regulation 1107/2006 require article by article?** Schiphol's [assistance request page](https://www.schiphol.nl/en/assistance/request/) was opened but direct rechecks return HTTP 403. [Regulation 1107/2006](https://eur-lex.europa.eu/eli/reg/2006/1107/oj) and its [HTML text](https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32006R1107) return HTTP 202 / a JavaScript verification challenge. Thus no verified primary-law entries from 1107/2006, exact Schiphol call-point locations, or pickup arrangements are included. Accessible [Your Europe assistance guidance](https://europa.eu/youreurope/citizens/travel/transport-disability/reduced-mobility/index_en.htm) supplies a smaller set of general rights.
-3. **What exactly did Sturgeon hold about delay compensation and exceptions?** Not found in a re-verifiable full judgment. The [Curia document link](https://curia.europa.eu/juris/document/document.jsf?docid=73703&doclang=EN) redirects to an InfoCuria JavaScript shell containing no judgment text; the [EUR-Lex judgment link](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:62007CJ0402) returns HTTP 202. The draft three-hour-delay entry from the main Your Europe page was removed when that entire page was excluded for a conflicting passage. No delay-compensation eligibility or amount is currently asserted.
-4. **Where are medical help, pharmacies, cash/currency exchange, Wi-Fi, chargers, prayer space, family facilities and food, and when are they open?** No fresh re-verifiable Schiphol response. [Pharmacy](https://www.schiphol.nl/en/at-schiphol/services/pharmacy/), [first aid](https://www.schiphol.nl/en/at-schiphol/services/first-aid-medical-centre/), and [Wi-Fi](https://www.schiphol.nl/en/at-schiphol/services/wifi-at-schiphol/) were discovered on the official domain; the Wi-Fi direct download confirms HTTP 403. The other listings were not accepted from search snippets. No service existence, position, phone number, SSID, or hours are asserted in entries from these pages.
-5. **Where are Lost & Found and baggage storage, and how can a passenger retrieve an item or suitcase?** No re-verifiable Schiphol response. [Lost & Found](https://www.schiphol.nl/en/at-schiphol/services/lost-found-objects/) and [luggage storage](https://www.schiphol.nl/en/at-schiphol/services/luggage-storage/) were discovered; the storage page returns HTTP 403. No locker price, maximum storage duration, collection location, lost-passport phone number, or handling-company desk is included.
-
-## Further coverage gaps
-
-- **Schiphol security filters, which screening lane to use, liquids remaining inside bags, empty bottles, medicine documentation, baby-food exceptions and precise prohibited-item sizes:** direct downloads of [security preparation](https://www.schiphol.nl/en/prepare-for-your-flight-at-schiphol/prepare-for-security/), [liquids](https://www.schiphol.nl/en/prepare-for-your-flight-at-schiphol/liquids-in-hand-baggage/), and [prohibited items](https://www.schiphol.nl/en/prepare-for-your-flight-at-schiphol/list-of-prohibited-items/) return HTTP 403. General EU liquid and scanner rules are retained from Your Europe. No Schiphol-specific scanner procedure or lane assignment is inferred.
-- **Hold baggage, odd-sized baggage, missing suitcase reporting desks, baggage belts and local damage reporting:** [Schiphol hold baggage](https://www.schiphol.nl/en/prepare-for-your-flight-at-schiphol/odd-sized-baggage/) returns HTTP 403. Only the general cabin-size responsibility entry remains; airline-liability and claim-deadline entries were removed with the excluded main Your Europe rights page. Local instructions are missing.
-- **Passport control for each transfer combination, whether security is repeated, baggage through-checking, minimum connection times and visas for a specific itinerary:** not found in a re-verifiable Schiphol source. [Schiphol passport information](https://www.schiphol.nl/en/prepare-for-your-flight-at-schiphol/passports-and-travel-documents/) and [transfers](https://www.schiphol.nl/en/transfers/) are research leads, not retained evidence. The actual Marechaussee pages support only the narrower entries present in the KB. Do not infer transfer/visa eligibility from Schengen terminology or a passenger's nationality alone.
-- **Universal check-in deadlines and how early to arrive at Schiphol:** no re-verifiable Schiphol evidence for a general recommendation. [Preparing for a flight](https://www.schiphol.nl/en/prepare-for-your-flight-at-schiphol/) is a research lead. EU261 Article 3's check-in eligibility condition is not a recommendation to arrive at the airport 45 minutes before a flight. It is not stored as arrival advice.
-- **Bus numbers, bus fares, taxi ranks, taxi prices, parking products, tariffs, booking rules and shuttle hours:** not found in a re-verifiable allowed page during this collection. [Public transport](https://www.schiphol.nl/en/from-to-schiphol/public-transport/), [taxi](https://www.schiphol.nl/en/from-to-schiphol/taxi/), and [parking](https://www.schiphol.nl/en/parking/) are official research leads, not opened evidence for entries. No operator websites outside the allow-list were used. No live train timetable, platform or fare is asserted.
-
-## Unclear, conflicting or outdated passages deliberately excluded
-
-- **NS Amsterdam–Schiphol journey time/fare/platform:** the actual [NS airport page](https://www.ns.nl/en/travel/destinations/taking-the-train-to-the-airport) quotes a single fare explicitly labelled **2025**, while collection is in 2026. Its 17-minute time differs from the 16-minute figure surfaced by the [route-page discovery result](https://www.ns.nl/en/routes/amsterdam-to-schiphol-airport), which was not used as evidence. The outdated page was excluded in full, including its station/trolley/surcharge facts. No definitive time or current fare is retained. The platform statement on the [other NS Schiphol page](https://www.ns.nl/en/travel/destinations/schiphol) is qualified and instructs checking current boards; no fixed platform is asserted. Separate current pages support ticket purchases, contactless travel and narrower Intercity direct facts.
-- **Your Europe Article 6 distance threshold:** [air passenger rights](https://europa.eu/youreurope/citizens/travel/passenger-rights/air/index_en.htm) says **3,000 km** in its middle assistance-distance band. The [EU261 Article 6(1)(b) text read during collection](https://eur-lex.europa.eu/legal-content/EN/TXT/?qid=1476179175834&uri=CELEX:32004R0261) says **3500 kilometres**. The entire Your Europe page was excluded, not just the conflicting paragraph. Because the primary page then failed online verification, its threshold entry was also removed; no threshold is chosen by guesswork.
-- **EU261 Article 17 and future amendments:** the EUR-Lex original text read during collection calls for a report by 1 January 2007 and links to a consolidation dated **2027-10-23**. The historical deadline and future wording are excluded. All primary-law draft entries were subsequently removed after fresh online checks failed. Guidance entries do not provide complete cancellation notice exceptions, compensation amounts/reduction thresholds or downgrade bands. Do not use this KB as a complete eligibility calculator.
-- **Your Europe flight-rights FAQ:** the actual [separate FAQ page](https://europa.eu/youreurope/citizens/travel/passenger-rights/air/faq/index_en.htm) says that a departure delay of two hours or more requires care, without distance qualifications. The primary Article 6 text read during collection has different thresholds by distance category. The FAQ is excluded in full rather than treating that broad statement as a universal rule. This exclusion does not concern the separate reduced-mobility FAQ used in retained entries.
-- **Lost/damaged baggage claim clock:** the excluded main Your Europe page gives a seven-day written-claim statement without specifying the starting point in that sentence. No answer invents that starting point. Its 21-day delayed-baggage entry was also removed when the whole page was excluded.
-- **NS general check-out deadline:** the opened [general check-in/out page](https://www.ns.nl/en/travel/check-in-check-out) describes a six-hour deadline using “after your journey” without making the starting event sufficiently clear for a safe deadline answer. This page is not used for entries. No check-out deadline is inferred.
-- **ILT complaint types:** the opened [delay/cancellation page](https://www.ilent.nl/onderwerpen/luchtvaart/passagiers-en-omwonenden-luchtvaart/vertraging-annulering-vlucht) says reports are not decided individually; the opened [denied-boarding page](https://www.ilent.nl/onderwerpen/luchtvaart/passagiers-en-omwonenden-luchtvaart/instapweigering) describes individual examination. Entries retain the relevant complaint type. A denied-boarding procedure is not generalised to cancellation claims. Full geographic, package-travel and filing eligibility must be checked on the relevant page before applying to a particular case.
-- **English ILT pages:** attempts to read [the English complaints page](https://english.ilent.nl/topics/passenger-rights/complaints-and-feedback) and [English passenger rights](https://english.ilent.nl/topics/aviation/passengers-and-residents-near-airports/passenger-rights) failed TLS certificate-chain verification. Certificate verification was not disabled. Equivalent Dutch official pages were used instead.
-- **eGate/EES nationality eligibility:** detailed Marechaussee and Schiphol discovery results differ in specificity; a snippet is not sufficient to resolve eligibility. The retained passport entries avoid making an age, nationality, residence-status or EES exemption determination. Consult the current [Marechaussee eGate page](https://english.marechaussee.nl/topics/s/self-service-passport-control) for the complete conditions.
+The first run's urllib HTTP 403 failures no longer exclude pages with retained,
+hash-verified browser snapshots. Remaining inaccessible or unclear material must
+stay unanswered until independently verified under the same evidence rules.
