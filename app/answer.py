@@ -6,7 +6,6 @@ from .models import Answer, Fact, Source
 from .schiphol import ARRIVAL_STATUSES, DEPARTURE_STATUSES, FINAL_STATUSES, SOURCE_TITLE, SOURCE_URL, cache, primary_status
 
 ACTIONS = {
-    "CNX": "Go to your airline's service desk or use the airline app to rebook or get a refund.",
     "TOM": "Schiphol expects departure on a later date than scheduled. Ask your airline about overnight arrangements.",
     "GTD": "Boarding is closed. Go to your airline's transfer or service desk.",
     "GCL": "The gate is closing now. Go to gate {gate} immediately.",
@@ -189,6 +188,13 @@ def _service_fact(ans: Answer, service_id: str) -> None:
                      "Check the official airport website or ask at an information desk.", src.id, "uncertainty"), src)
 
 
+def _guidance_fact(ans: Answer, entry_id: str, condition: str = "") -> None:
+    text, source = kb.guidance(entry_id)
+    if condition:
+        text = f"{condition}, {text[0].lower()}{text[1:]}"
+    ans.add(Fact(text, source.id, "action"), source)
+
+
 def compose(parsed: dict, spot_id: str | None = None) -> Answer:
     topics, flight = parsed["topics"], parsed.get("flight")
     freshness = cache.freshness(flight)  # freshness of THIS flight's data
@@ -204,10 +210,15 @@ def compose(parsed: dict, spot_id: str | None = None) -> Answer:
     disruption = _flight_facts(ans, flight, "boarding" in topics, freshness) if flight else None
     if "reduced_mobility" in topics:
         _service_fact(ans, "assistance")
-    if not flight and "cancelled" in topics:
-        ans.add(Fact("Enter your flight number to check the status reported by Schiphol.",
-                     airport.id, "uncertainty"), airport)
-    if disruption == "cancelled" or "cancelled" in topics:
+    cancelled = disruption == "cancelled" or "cancelled" in topics
+    if cancelled or "rebooking" in topics:
+        _guidance_fact(ans, "disruptions-schiphol-rebooking-check-001")
+        _guidance_fact(ans, "disruptions-schiphol-rebooking-desk-001")
+        _guidance_fact(ans, "disruptions-schiphol-service-desks-001")
+    if cancelled:
+        if not flight:
+            ans.add(Fact("Enter your flight number to check the status reported by Schiphol.",
+                         airport.id, "uncertainty"), airport)
         _law_facts(ans, "cancelled")
     elif disruption == "delayed" or "delayed" in topics:
         _law_facts(ans, "delayed")
@@ -217,6 +228,15 @@ def compose(parsed: dict, spot_id: str | None = None) -> Answer:
         _law_facts(ans, "reduced_mobility")
     if "pharmacy" in topics:
         _service_fact(ans, "pharmacy")
+    if "missing_checked_baggage" in topics:
+        ans.headline = ans.headline or "Missing checked baggage"
+        _guidance_fact(ans, "lost_found-schiphol-checked-baggage-airline-001")
+    elif "lost_found" in topics:
+        ans.headline = ans.headline or "Lost property at Schiphol"
+        _guidance_fact(ans, "lost_found-schiphol-still-at-airport-001", "If you are still at Schiphol")
+        _guidance_fact(ans, "lost_found-schiphol-kelderplein-001")
+        _guidance_fact(ans, "lost_found-schiphol-left-airport-001", "If you have already left the airport")
+        _guidance_fact(ans, "lost_found-schiphol-checked-baggage-airline-001")
 
     if not ans.facts:
         ans.headline = "How can I help?"

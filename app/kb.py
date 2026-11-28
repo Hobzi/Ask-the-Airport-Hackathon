@@ -15,6 +15,20 @@ def zones() -> dict:
     return json.loads((config.DATA / "zones.json").read_text(encoding="utf-8"))
 
 
+@lru_cache
+def _entries_by_id() -> dict[str, dict]:
+    with (config.DATA / "kb" / "entries.jsonl").open(encoding="utf-8") as file:
+        entries = (json.loads(line) for line in file if line.strip())
+        return {entry["id"]: entry for entry in entries}
+
+
+def guidance(entry_id: str) -> tuple[str, Source]:
+    entry = _entries_by_id()[entry_id]
+    url = entry["source_url"]
+    return entry["answer"], Source(id=f"kb:{url}", title=entry["source_title"], url=url,
+                                   fetched_at=entry["retrieved_at"])
+
+
 def articles_for(intent: str) -> list[dict]:
     data = laws()
     by_id = {a["id"]: a for a in data["articles"]}

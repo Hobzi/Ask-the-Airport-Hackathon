@@ -97,11 +97,53 @@ def test_chat_gives_cancellation_assistance_before_legal_details(flight):
     facts = result["facts"]
     assistance = next(i for i, fact in enumerate(facts) if fact["source_id"] == "svc-assistance")
     assert "check-in desk" in facts[assistance]["text"]
-    assert assistance < next(i for i, fact in enumerate(facts) if fact["kind"] == "right")
+    first_right = next(i for i, fact in enumerate(facts) if fact["kind"] == "right")
+    source = next(source for source in result["sources"] if source["url"].endswith("/travel-support-schiphol/"))
+    guidance = [fact["text"] for fact in facts[:first_right] if fact["source_id"] == source["id"]]
+    assert assistance < first_right
+    assert any("Check your email" in text for text in guidance)
+    assert any("service desks are in the departure halls" in text for text in guidance)
     assert {"eu261", "eu1107", "svc-assistance"} <= {source["id"] for source in result["sources"]}
     if not flight:
         assert any(fact["kind"] == "uncertainty" and "Enter your flight number" in fact["text"] for fact in facts)
         assert all(fact["source_id"] != "schiphol" for fact in facts)
+
+
+def test_chat_can_explain_rebooking_without_a_flight_number():
+    result = TestClient(app).post("/api/chat", json={"message": "What if I cannot rebook online?"}).json()
+
+    assert result["parsed"]["flight"] is None
+    assert any("go to the airline desk" in fact["text"] for fact in result["facts"])
+    assert any(source["url"].endswith("/travel-support-schiphol/") for source in result["sources"])
+
+
+@pytest.mark.parametrize("message", ["I left my phone on my flight", "Я потерял телефон в аэропорту"])
+def test_chat_shows_lost_property_options_with_one_official_source(message):
+    response = TestClient(app).post("/api/chat", json={"message": message, "flight": "KL1234"})
+
+    assert response.status_code == 200
+    result = response.json()
+    assert result["flight"] is None and not result["flight_from_memory"]
+    assert result["headline"] == "Lost property at Schiphol"
+    source, = result["sources"]
+    assert source["url"].endswith("/lost-found-objects/")
+    assert all(fact["source_id"] == source["id"] for fact in result["facts"])
+    texts = [fact["text"] for fact in result["facts"]]
+    assert any(text.startswith("If you are still at Schiphol") for text in texts)
+    assert any("Kelderplein" in text for text in texts)
+    assert any("If you have already left the airport, fill in the Lost & Found form" in text for text in texts)
+
+
+@pytest.mark.parametrize("message", ["My suitcase didn't arrive", "My checked baggage is delayed"])
+def test_chat_directs_missing_checked_baggage_to_the_airline(message):
+    response = TestClient(app).post("/api/chat", json={"message": message, "flight": "KL1234"})
+
+    assert response.status_code == 200
+    result = response.json()
+    assert result["parsed"] == {"flight": None, "topics": ["missing_checked_baggage"]}
+    fact, = result["facts"]
+    assert "contact your airline" in fact["text"]
+    assert any(source["url"].endswith("/lost-found-objects/") for source in result["sources"])
 
 
 def test_unverified_law_and_service_text_are_withheld(monkeypatch):

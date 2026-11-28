@@ -23,8 +23,9 @@ With the app running in snapshot mode, try these questions in the browser.
 | Question | Check in the answer |
 |---|---|
 | When does boarding for KL0645 start? | Boarding at E18 and the published boarding time, with a synthetic-data label. |
-| My flight KL1234 was cancelled and I use a wheelchair. Where can I get help? | Airline and airport assistance steps, followed by sourced passenger rights. |
+| My flight KL1234 was cancelled and I use a wheelchair. Where can I get help? | Airport assistance, how to check for rebooking and where to find airline desks, followed by sourced passenger rights. |
 | Is there a pharmacy at the airport and when is it open? | Directions before and after security, 24/7 opening hours and a Schiphol source. |
+| I lost my phone at Schiphol. What should I do? | The Lost & Found desk near Arrivals and the online option after leaving the airport. |
 
 ## How it works
 ```
@@ -39,6 +40,7 @@ question → intent (rules first, LLM only if rules find nothing)
 - `app/intent.py` extracts flight numbers from the passenger's message, prefers matches found in the Schiphol cache and uses keyword rules with an optional LLM fallback for topics.
 - `data/laws.json` holds source-checked summaries for EU261 and Regulation 1107/2006. Only entries marked `verified: true` are shown as rights.
 - `data/zones.json` holds sourced Schiphol pharmacy and mobility assistance details, plus demo QR spot labels.
+- `data/kb/entries.jsonl` supplies Schiphol guidance on rebooking and lost property. Validate the source registry and entries with `python scripts/validate_kb.py`.
 
 Uncertainty is shown, not hidden: unknown status codes, missing gate, unknown flight, unverified service data, stale or snapshot data.
 The assistant only reads data. It refuses requests to send money or act on someone's behalf.
