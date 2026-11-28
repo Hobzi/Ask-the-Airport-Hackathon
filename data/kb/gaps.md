@@ -13,6 +13,13 @@ https://assets.ctfassets.net/biom0eqyyi6b/2tae1XfMGSG6SsKBV6MaP7/8c530bf8181e8a5
 which is outside the allowed domains and was not opened or used as evidence.
 Remaining priorities are still open until explicitly closed in this section.
 
+Priority 8 now has browser-verified Sturgeon operative-part entries. The old Curia
+link redirected to InfoCuria, where the full judgment rendered after settling.
+The three entries cover delay/cancellation distinction, final-arrival threshold
+and extraordinary-circumstances proof. Technical-fault case law, compensation
+bands/reductions and subsequent judgments are not comprehensively covered.
+This does not close the missing EU261/1107 article-by-article primary-text gap.
+
 Priority 7 closes selected parking addresses/reservation/P3 shuttle, taxi rank and
 app pickup, ticket-machine positions and Amsterdam bus route numbers. Bus station
 renovation is recorded: no fixed bay is inferred. Current public-transport URL is

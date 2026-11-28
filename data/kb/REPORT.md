@@ -113,6 +113,22 @@ remain open. No new bot challenges. `python scripts/validate_kb.py`:
 PASS (offline): 144 entries; 34 sources; 0 errors
 ```
 
+Priority 8 adds 3 passenger_rights entries: **11 → 14**, total **144 → 147**,
+sources **34 → 35**. Browser source:
+[Sturgeon judgment](https://infocuria.curia.europa.eu/tabs/document?source=document&docid=73703&doclang=EN).
+The old Curia link redirected to InfoCuria and, after settling, rendered the full
+judgment. Both origins' robots policies permit the document path. Closed:
+operative-part delay/cancellation distinction, final-arrival time-loss threshold
+and extraordinary-circumstances exception. Entries describe this judgment's
+holdings, not a complete present-day compensation calculator. Article-by-article
+regulation coverage remains open; no substitute request to EUR-Lex was made.
+No contradiction with the original 81 guidance entries was found in the collected
+holdings. No new bot challenges. `python scripts/validate_kb.py`:
+```text
+PASS (offline): 147 entries; 35 sources; 0 errors
+```
+All 14 original HTTP sources now explicitly record `method: http`.
+
 The report below is the **historical first-run report**, retained as provenance;
 its zero operational counts and download-only evidence policy are superseded by
 this continuation and the current README/validator.
