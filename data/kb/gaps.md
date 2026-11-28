@@ -13,6 +13,22 @@ https://assets.ctfassets.net/biom0eqyyi6b/2tae1XfMGSG6SsKBV6MaP7/8c530bf8181e8a5
 which is outside the allowed domains and was not opened or used as evidence.
 Remaining priorities are still open until explicitly closed in this section.
 
+Priority 4 now covers pharmacy, first aid, Wi-Fi, currency exchange/ATM existence,
+B-pier powerbank stations, Meditation Centre and Baby Care Lounge from browser
+snapshots. Location/hours fields use literal page strings. Still open:
+ATM-specific positions, exhaustive exchange-office coverage, Boots opening hours,
+ordinary charging sockets and family services beyond the Baby Care Lounge.
+Currency-page promotional discount and powerbank purchase price were deliberately
+omitted as changeable commercial offers. No price inference is made.
+
+Priority 3: https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32004R0261
+— **bot challenge** on 2026-11-28. Normal download, after robots permission,
+returned HTTP 202 containing AWS WAF challenge.js and the explicit message
+"In order to continue, we need to verify that you're not a robot."
+Stopped using the entire eur-lex.europa.eu domain immediately; no browser attempt,
+alternate endpoint, cookie/header spoofing or challenge execution. Consequently
+EU261 Articles 4–9/11 and Regulation 1107/2006 primary text remain uncollected.
+
 Collection date: **2026-11-28**. Missing information is intentional. A page being listed below is not permission for the chatbot to answer from it. No fact from an inaccessible page was promoted into an entry. `Not found` below includes failure to find a version that can pass the required fresh standard-library download and literal-quote check.
 
 ## Five most important gaps

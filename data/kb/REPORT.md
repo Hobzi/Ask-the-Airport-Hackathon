@@ -38,6 +38,30 @@ No bot challenge encountered. `python scripts/validate_kb.py`:
 PASS (offline): 99 entries; 18 sources; 0 errors
 ```
 
+Priority 3: normal EUR-Lex EU261 HTML download returned HTTP 202 with an explicit
+AWS WAF robot-verification challenge. Exact URL and evidence description are in
+gaps.md. Stopped all EUR-Lex access immediately under the user's bot-challenge
+rule, including the unattempted 1107/2006 text. No primary-law entries added;
+no new primary-law contradiction with the original 81 entries can be evaluated.
+
+Priority 4 adds 16 facility entries: facilities **0 → 16**, total **99 → 115**,
+sources **18 → 25**. All seven sources were collected in the browser:
+[pharmacy](https://www.schiphol.nl/en/at-schiphol/services/pharmacy/),
+[first aid](https://www.schiphol.nl/en/at-schiphol/services/first-aid-medical-centre/),
+[Wi-Fi](https://www.schiphol.nl/en/at-schiphol/services/wifi-at-schiphol/),
+[currency and ATMs](https://www.schiphol.nl/en/at-schiphol/services/gwk-travelex/),
+[powerbanks](https://www.schiphol.nl/en/at-schiphol/services/powerbank/),
+[meditation](https://www.schiphol.nl/en/at-schiphol/services/meditation-centre/),
+[Baby Care Lounge](https://www.schiphol.nl/en/at-schiphol/services/baby-lounge-schiphol/).
+Closed: these services' basic use, selected literal locations/hours, and Baby Care
+Lounge access restriction. Omitted promotional currency offer and powerbank
+purchase price. ATM-specific positions, every Travelex desk, sockets throughout
+the terminal, Boots hours and broader family facilities remain unverified.
+No additional bot challenges. `python scripts/validate_kb.py`:
+```text
+PASS (offline): 115 entries; 25 sources; 0 errors
+```
+
 The report below is the **historical first-run report**, retained as provenance;
 its zero operational counts and download-only evidence policy are superseded by
 this continuation and the current README/validator.

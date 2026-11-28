@@ -114,5 +114,61 @@
     "retrieved_at": "2026-11-28",
     "method": "browser",
     "snapshot_sha256": "725524731e34632efff14310a5e97a474c4e70c29014cfae191b60d6f569cf56"
+  },
+  {
+    "url": "https://www.schiphol.nl/en/at-schiphol/services/pharmacy/",
+    "title": "Schiphol | Pharmacies at Schiphol: medicines & advice | Schiphol",
+    "publisher": "Royal Schiphol Group",
+    "retrieved_at": "2026-11-28",
+    "method": "browser",
+    "snapshot_sha256": "9791db9fef43986ddc7f2694fd20730cf60481b39eab85beff3da17db30649b5"
+  },
+  {
+    "url": "https://www.schiphol.nl/en/at-schiphol/services/first-aid-medical-centre/",
+    "title": "Schiphol | First aid Schiphol: medical center | Schiphol",
+    "publisher": "Royal Schiphol Group",
+    "retrieved_at": "2026-11-28",
+    "method": "browser",
+    "snapshot_sha256": "5e5f9a19bd1875b6d7e76b40b5008fdfb12d47a795e755afba4aad52d4d82dd4"
+  },
+  {
+    "url": "https://www.schiphol.nl/en/at-schiphol/services/wifi-at-schiphol/",
+    "title": "Schiphol | Free WiFi at Schiphol: always connected | Schiphol",
+    "publisher": "Royal Schiphol Group",
+    "retrieved_at": "2026-11-28",
+    "method": "browser",
+    "snapshot_sha256": "9a52e4f69f3d2eb201f0cc362afe9573f18f605dcefe0675d2bf771fa08223ab"
+  },
+  {
+    "url": "https://www.schiphol.nl/en/at-schiphol/services/gwk-travelex/",
+    "title": "Schiphol | Currency exchange at Schiphol: GWK Travelex & ATMs",
+    "publisher": "Royal Schiphol Group",
+    "retrieved_at": "2026-11-28",
+    "method": "browser",
+    "snapshot_sha256": "6dea2398fdc36859466c1a76ee6a90d3415e6afe6a1a55c283bb7aa3b80b1353"
+  },
+  {
+    "url": "https://www.schiphol.nl/en/at-schiphol/services/powerbank/",
+    "title": "Rent a power bank at Schiphol | Schiphol",
+    "publisher": "Royal Schiphol Group",
+    "retrieved_at": "2026-11-28",
+    "method": "browser",
+    "snapshot_sha256": "44e14052e8d0e05c3d3037c2e1a3ce3c2d872f4bdd1d58b4def1205e9af01591"
+  },
+  {
+    "url": "https://www.schiphol.nl/en/at-schiphol/services/meditation-centre/",
+    "title": "Schiphol | Meditation center Schiphol: find peace and relaxation | Schiphol",
+    "publisher": "Royal Schiphol Group",
+    "retrieved_at": "2026-11-28",
+    "method": "browser",
+    "snapshot_sha256": "6774872f67c222e706dbcb4f70b237b17ebe076e680cba8a125693b88fc46f15"
+  },
+  {
+    "url": "https://www.schiphol.nl/en/at-schiphol/services/baby-lounge-schiphol/",
+    "title": "Schiphol | Baby lounge Schiphol: relaxation for parents | Schiphol",
+    "publisher": "Royal Schiphol Group",
+    "retrieved_at": "2026-11-28",
+    "method": "browser",
+    "snapshot_sha256": "747dace60ac45662488175bc40441f4b086baa3fa084305afff0a4270cda74c6"
   }
 ]
