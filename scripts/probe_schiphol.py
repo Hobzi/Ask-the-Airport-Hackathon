@@ -6,6 +6,7 @@ Usage:
 Uses the same OAuth token code as the app, prints status and fields (never the keys)
 and saves the raw JSON to data/cache/schiphol_sample.json.
 """
+
 import asyncio
 import json
 import sys
@@ -23,12 +24,17 @@ OUT = config.DATA / "cache" / "schiphol_sample.json"
 async def main() -> None:
     if not config.schiphol_configured():
         sys.exit("Set SCHIPHOL_CLIENT_ID and SCHIPHOL_CLIENT_SECRET in .env")
-    params = {"flightName": sys.argv[1]} if len(sys.argv) > 1 else {"flightDirection": "D", "page": 0}
+    params = (
+        {"flightName": sys.argv[1]} if len(sys.argv) > 1 else {"flightDirection": "D", "page": 0}
+    )
     async with httpx.AsyncClient(timeout=20) as client:
         token = await TokenProvider(client).get()
         print("token: OK")
-        r = await client.get(config.SCHIPHOL_API_URL + "/flights", params=params,
-                             headers={"Authorization": f"Bearer {token}", "Accept": "application/json"})
+        r = await client.get(
+            config.SCHIPHOL_API_URL + "/flights",
+            params=params,
+            headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
+        )
     print(f"GET /flights {params} -> HTTP {r.status_code}")
     if r.status_code != 200:
         sys.exit("body: " + r.text[:300])
@@ -39,7 +45,10 @@ async def main() -> None:
     print(f"saved {len(flights)} flights to {OUT}")
     if flights:
         print("fields:", sorted({k for f in flights for k in f}))
-    print("rate limits:", {k: v for k, v in r.headers.items() if k.lower().startswith("x-ratelimit-limit")})
+    print(
+        "rate limits:",
+        {k: v for k, v in r.headers.items() if k.lower().startswith("x-ratelimit-limit")},
+    )
 
 
 if __name__ == "__main__":

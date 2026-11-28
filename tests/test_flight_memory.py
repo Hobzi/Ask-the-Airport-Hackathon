@@ -1,5 +1,6 @@
 """The browser remembers the passenger's flight and sends it back; the server decides when to use it.
 Runs on the synthetic snapshot (no network), even if .env has real keys."""
+
 import pytest
 from fastapi.testclient import TestClient
 

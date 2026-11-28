@@ -1,19 +1,21 @@
 """Schiphol client tests without network: HTTP is faked with httpx.MockTransport,
 flight data comes from a real (trimmed) v4 response in tests/fixtures/."""
+
 import asyncio
 import copy
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 
 import httpx
 import pytest
 
-import app.answer as answer
-from app import schiphol
+from app import answer, schiphol
 from app.schiphol import FlightCache, normalize, ttl_seconds
 
-FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "schiphol_flights.json").read_text(encoding="utf-8"))["flights"]
+FIXTURE = json.loads(
+    (Path(__file__).parent / "fixtures" / "schiphol_flights.json").read_text(encoding="utf-8")
+)["flights"]
 
 
 class FakeSchiphol:
@@ -28,12 +30,21 @@ class FakeSchiphol:
     def handler(self, request: httpx.Request) -> httpx.Response:
         if request.url.path.endswith("/oauth/token"):
             self.token_calls += 1
-            return httpx.Response(200, json={"access_token": f"tok{self.token_calls}", "token_type": "Bearer", "expires_in": 1800})
+            return httpx.Response(
+                200,
+                json={
+                    "access_token": f"tok{self.token_calls}",
+                    "token_type": "Bearer",
+                    "expires_in": 1800,
+                },
+            )
         self.flight_calls += 1
         if self.script:
             return httpx.Response(self.script.pop(0), text="scripted")
         name = request.url.params.get("flightName")
-        return httpx.Response(200, json={"flights": [f for f in self.flights if f["flightName"] == name]})
+        return httpx.Response(
+            200, json={"flights": [f for f in self.flights if f["flightName"] == name]}
+        )
 
 
 def live_cache(fake: FakeSchiphol) -> FlightCache:
@@ -46,6 +57,7 @@ def live_cache(fake: FakeSchiphol) -> FlightCache:
 def no_sleep(monkeypatch):
     async def instant(_):
         return None
+
     monkeypatch.setattr(schiphol.asyncio, "sleep", instant)
 
 
@@ -56,10 +68,12 @@ def ensure_all(fake: FakeSchiphol, *numbers: str) -> FlightCache:
             await c.ensure(n)
         await c.close()
         return c
+
     return asyncio.run(go())
 
 
 # ---------- parsing the real response ----------
+
 
 def test_normalize_real_response():
     f = normalize(next(x for x in FIXTURE if x["flightName"] == "HV6491"))
@@ -77,8 +91,9 @@ def test_codeshare_record_points_to_operating_flight():
 
 # ---------- cache expiry ----------
 
+
 def test_ttl_depends_on_time_to_departure():
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     base = normalize(FIXTURE[0]) | {"statuses": ["SCH"], "estimated": None}
     assert ttl_seconds(base | {"scheduled": now + timedelta(hours=5)}, now) == 600
     assert ttl_seconds(base | {"scheduled": now + timedelta(hours=2)}, now) == 120
@@ -88,6 +103,7 @@ def test_ttl_depends_on_time_to_departure():
 
 
 # ---------- fetching ----------
+
 
 def test_second_question_uses_cache_not_api():
     fake = FakeSchiphol()
@@ -141,6 +157,7 @@ def test_unknown_flight_is_cached_briefly():
 
 
 # ---------- answer with live data ----------
+
 
 def test_answer_shows_where_to_go_and_until_when(monkeypatch):
     soon = datetime.now(timezone(timedelta(hours=1))) + timedelta(hours=2)

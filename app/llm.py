@@ -1,9 +1,10 @@
 """Thin client for an OpenAI-compatible endpoint (Perun). Always temperature 0."""
+
 import json
 
 import httpx
 
-from . import config
+from app import config
 
 
 def enabled() -> bool:
@@ -21,7 +22,9 @@ async def _complete(system: str, user: str, json_mode: bool = False) -> str | No
     headers = {"Authorization": f"Bearer {config.LLM_API_KEY}"} if config.LLM_API_KEY else {}
     try:
         async with httpx.AsyncClient(timeout=60) as client:
-            r = await client.post(f"{config.LLM_BASE_URL}/chat/completions", json=payload, headers=headers)
+            r = await client.post(
+                f"{config.LLM_BASE_URL}/chat/completions", json=payload, headers=headers
+            )
             r.raise_for_status()
             return r.json()["choices"][0]["message"]["content"]
     except Exception:

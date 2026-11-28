@@ -8,27 +8,43 @@ How it works:
 - How long data stays fresh depends on how close the flight is (see ttl_seconds()).
 - Without credentials we serve data/flights_snapshot.json (synthetic, labelled in the UI).
 """
+
 import asyncio
 import json
 import re
 import time
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import httpx
 
-from . import config
+from app import config
 
 # CISS public flight statuses (developer.schiphol.nl -> Flight Statuses). Not an enum in the API spec.
 DEPARTURE_STATUSES = {
-    "SCH": "Flight scheduled", "DEL": "Delayed", "WIL": "Wait in lounge", "GTO": "Gate open",
-    "BRD": "Boarding", "GCL": "Gate closing", "GTD": "Gate closed", "DEP": "Departed",
-    "CNX": "Cancelled", "GCH": "Gate change", "TOM": "Tomorrow",
+    "SCH": "Flight scheduled",
+    "DEL": "Delayed",
+    "WIL": "Wait in lounge",
+    "GTO": "Gate open",
+    "BRD": "Boarding",
+    "GCL": "Gate closing",
+    "GTD": "Gate closed",
+    "DEP": "Departed",
+    "CNX": "Cancelled",
+    "GCH": "Gate change",
+    "TOM": "Tomorrow",
 }
 ARRIVAL_STATUSES = {
-    "SCH": "Flight scheduled", "AIR": "Airborne", "EXP": "Expected landing",
-    "FIR": "Flight in Dutch airspace", "LND": "Landed", "FIB": "First bag soon on belt",
-    "ARR": "Arrived", "DIV": "Diverted", "CNX": "Cancelled", "TOM": "Tomorrow",
+    "SCH": "Flight scheduled",
+    "AIR": "Airborne",
+    "EXP": "Expected landing",
+    "FIR": "Flight in Dutch airspace",
+    "LND": "Landed",
+    "FIB": "First bag soon on belt",
+    "ARR": "Arrived",
+    "DIV": "Diverted",
+    "CNX": "Cancelled",
+    "TOM": "Tomorrow",
 }
 # Most important for the passenger first.
 DEPARTURE_PRIORITY = ["CNX", "TOM", "GTD", "GCL", "BRD", "GTO", "GCH", "DEL", "WIL", "DEP", "SCH"]
@@ -72,15 +88,23 @@ def _checkin(f: dict) -> dict | None:
     for a in allocs:
         for row in (a.get("rows") or {}).get("rows") or []:
             rows.append(str(row.get("position")))
-            desks += [d.get("position") for d in (row.get("desks") or {}).get("desks") or [] if d.get("position") is not None]
+            desks += [
+                d.get("position")
+                for d in (row.get("desks") or {}).get("desks") or []
+                if d.get("position") is not None
+            ]
         starts.append(parse_time(a.get("startTime")))
         ends.append(parse_time(a.get("endTime")))
     if not rows:
         return None
     starts, ends = [s for s in starts if s], [e for e in ends if e]
-    return {"rows": list(dict.fromkeys(rows)), "desk_from": min(desks) if desks else None,
-            "desk_to": max(desks) if desks else None,
-            "opens": min(starts) if starts else None, "closes": max(ends) if ends else None}
+    return {
+        "rows": list(dict.fromkeys(rows)),
+        "desk_from": min(desks) if desks else None,
+        "desk_to": max(desks) if desks else None,
+        "opens": min(starts) if starts else None,
+        "closes": max(ends) if ends else None,
+    }
 
 
 def normalize(f: dict) -> dict:
@@ -91,17 +115,21 @@ def normalize(f: dict) -> dict:
     return {
         "flight": normalize_flight_no(f.get("flightName", "")),
         "main_flight": normalize_flight_no(f.get("mainFlight") or f.get("flightName", "")),
-        "codeshares": [normalize_flight_no(c) for c in ((f.get("codeshares") or {}).get("codeshares") or [])],
+        "codeshares": [
+            normalize_flight_no(c) for c in ((f.get("codeshares") or {}).get("codeshares") or [])
+        ],
         "direction": direction,
         "statuses": state.get("flightStates") or [],
         "scheduled": parse_time(f.get("scheduleDateTime")),
-        "estimated": parse_time(f.get("publicEstimatedOffBlockTime") if dep else f.get("estimatedLandingTime")),
+        "estimated": parse_time(
+            f.get("publicEstimatedOffBlockTime") if dep else f.get("estimatedLandingTime")
+        ),
         "actual": parse_time(f.get("actualOffBlockTime") if dep else f.get("actualLandingTime")),
         "gate": f.get("gate"),
         "pier": f.get("pier"),
         "terminal": f.get("terminal"),
         "route": route.get("destinations") or [],
-        "schengen": {"S": "schengen", "E": "eu_non_schengen", "N": "non_eu"}.get(route.get("eu"), None),
+        "schengen": {"S": "schengen", "E": "eu_non_schengen", "N": "non_eu"}.get(route.get("eu")),
         "visa": route.get("visa"),
         "boarding_time": parse_time(f.get("expectedTimeBoarding")),
         "gate_open": parse_time(f.get("expectedTimeGateOpen")),
@@ -152,9 +180,15 @@ class TokenProvider:
         async with self._lock:
             if self.token and time.monotonic() < self.expires_at - 60:
                 return self.token
-            r = await self.client.post(config.SCHIPHOL_TOKEN_URL, data={
-                "grant_type": "client_credentials", "client_id": config.SCHIPHOL_CLIENT_ID,
-                "client_secret": config.SCHIPHOL_CLIENT_SECRET, "audience": config.SCHIPHOL_AUDIENCE})
+            r = await self.client.post(
+                config.SCHIPHOL_TOKEN_URL,
+                data={
+                    "grant_type": "client_credentials",
+                    "client_id": config.SCHIPHOL_CLIENT_ID,
+                    "client_secret": config.SCHIPHOL_CLIENT_SECRET,
+                    "audience": config.SCHIPHOL_AUDIENCE,
+                },
+            )
             if r.status_code != 200:
                 raise ApiError(f"token endpoint answered HTTP {r.status_code}")
             body = r.json()
@@ -214,7 +248,7 @@ class FlightCache:
         no = normalize_flight_no(flight_no)
         if self.mode == "snapshot":
             items = self.snapshot.get(no)
-            return self._closest(items, datetime.now(timezone.utc)) if items else None
+            return self._closest(items, datetime.now(UTC)) if items else None
         e = self.entries.get(no)
         return e.flight if e else None
 
@@ -227,11 +261,14 @@ class FlightCache:
         else:
             e = self.entries.get(normalize_flight_no(flight_no)) if flight_no else None
             fetched = e.fetched_at if e else None
-        age = int((datetime.now(timezone.utc) - fetched).total_seconds()) if fetched else None
+        age = int((datetime.now(UTC) - fetched).total_seconds()) if fetched else None
         stale = self.mode == "live" and age is not None and age > config.STALE_AFTER_SECONDS
-        return {"mode": "stale" if stale else self.mode,
-                "fetched_at": fetched.isoformat() if fetched else None,
-                "age_seconds": age, "last_error": self.last_error}
+        return {
+            "mode": "stale" if stale else self.mode,
+            "fetched_at": fetched.isoformat() if fetched else None,
+            "age_seconds": age,
+            "last_error": self.last_error,
+        }
 
     # ---------- fetching ----------
     async def ensure(self, flight_no: str) -> dict | None:
@@ -252,30 +289,36 @@ class FlightCache:
             else:
                 self.last_error = f"{type(ex).__name__}: {ex}"
                 return e.flight if e else None
-        except Exception as ex:  # network trouble: keep the old data; the freshness badge shows its age
+        except (
+            Exception
+        ) as ex:  # network trouble: keep the old data; the freshness badge shows its age
             self.last_error = f"{type(ex).__name__}: {ex}"
             return e.flight if e else None
         self.last_error = None
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         flight = self._closest(items, now) if items else None
         fresh = time.monotonic() + ttl_seconds(flight, now)
-        for key in ({no} | ({flight["flight"], *flight["codeshares"]} if flight else set())):
+        for key in {no} | ({flight["flight"], *flight["codeshares"]} if flight else set()):
             self.entries[key] = Entry(flight, now, fresh)
         return flight
 
     async def _request(self, params: dict) -> list[dict]:
         """GET /flights with retries: 429/5xx/timeouts with backoff, one token refresh on 401,
-        no retry on other 4xx."""
+        no retry on other 4xx.
+        """
         assert self.client and self.tokens
         refreshed = False
         for attempt in range(4):
             try:
                 token = await self.tokens.get()
                 self.api_calls += 1
-                r = await self.client.get(config.SCHIPHOL_API_URL + "/flights", params=params,
-                                          headers={"Authorization": f"Bearer {token}", "Accept": "application/json"})
+                r = await self.client.get(
+                    config.SCHIPHOL_API_URL + "/flights",
+                    params=params,
+                    headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
+                )
             except httpx.TimeoutException:
-                await asyncio.sleep(0.5 * 2 ** attempt)
+                await asyncio.sleep(0.5 * 2**attempt)
                 continue
             if r.status_code == 200:
                 return [normalize(f) for f in r.json().get("flights", [])]
@@ -289,7 +332,7 @@ class FlightCache:
                 await asyncio.sleep(min(float(r.headers.get("Retry-After", "1")), 10))
                 continue
             if r.status_code >= 500:
-                await asyncio.sleep(0.5 * 2 ** attempt)
+                await asyncio.sleep(0.5 * 2**attempt)
                 continue
             raise ApiError(f"Schiphol API answered HTTP {r.status_code}", r.status_code)
         raise ApiError("Schiphol API did not answer after retries")

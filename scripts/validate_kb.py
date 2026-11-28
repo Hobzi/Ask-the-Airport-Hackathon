@@ -2,11 +2,7 @@
 
 import argparse
 import hashlib
-from datetime import date
-from html import unescape
-from html.parser import HTMLParser
 import json
-from pathlib import Path
 import re
 import sys
 import time
@@ -14,22 +10,50 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import urllib.robotparser
-
+from datetime import date
+from html import unescape
+from html.parser import HTMLParser
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 KB = ROOT / "data" / "kb"
 TOPICS = {
-    "disruptions", "passenger_rights", "assistance", "security", "baggage",
-    "passport_schengen", "transfer", "transport", "facilities", "lost_found",
-    "checkin", "parking",
+    "disruptions",
+    "passenger_rights",
+    "assistance",
+    "security",
+    "baggage",
+    "passport_schengen",
+    "transfer",
+    "transport",
+    "facilities",
+    "lost_found",
+    "checkin",
+    "parking",
 }
 DOMAINS = (
-    "schiphol.nl", "eur-lex.europa.eu", "europa.eu", "curia.europa.eu",
-    "government.nl", "ilent.nl", "marechaussee.nl", "ns.nl",
+    "schiphol.nl",
+    "eur-lex.europa.eu",
+    "europa.eu",
+    "curia.europa.eu",
+    "government.nl",
+    "ilent.nl",
+    "marechaussee.nl",
+    "ns.nl",
 )
 FIELDS = {
-    "id", "topic", "question_examples", "answer", "quote", "source_url",
-    "source_title", "publisher", "retrieved_at", "location", "hours", "law_ref",
+    "id",
+    "topic",
+    "question_examples",
+    "answer",
+    "quote",
+    "source_url",
+    "source_title",
+    "publisher",
+    "retrieved_at",
+    "location",
+    "hours",
+    "law_ref",
 }
 AGENT = "AskTheAirportKB/1.0 (official-source verification)"
 
@@ -40,7 +64,9 @@ def allowed_url(url):
     parsed = urllib.parse.urlsplit(url)
     host = (parsed.hostname or "").lower()
     return (
-        parsed.scheme == "https" and not parsed.username and not parsed.password
+        parsed.scheme == "https"
+        and not parsed.username
+        and not parsed.password
         and parsed.port in (None, 443)
         and any(host == domain or host.endswith("." + domain) for domain in DOMAINS)
     )
@@ -54,10 +80,41 @@ class PageText(HTMLParser):
     """Extract rendered HTML text; never count script/JSON payloads as evidence."""
 
     BLOCKS = {
-        "address", "article", "aside", "blockquote", "br", "dd", "div", "dl",
-        "dt", "figcaption", "figure", "footer", "form", "h1", "h2", "h3",
-        "h4", "h5", "h6", "header", "hr", "li", "main", "nav", "ol", "p",
-        "pre", "section", "table", "tbody", "td", "th", "thead", "tr", "ul",
+        "address",
+        "article",
+        "aside",
+        "blockquote",
+        "br",
+        "dd",
+        "div",
+        "dl",
+        "dt",
+        "figcaption",
+        "figure",
+        "footer",
+        "form",
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6",
+        "header",
+        "hr",
+        "li",
+        "main",
+        "nav",
+        "ol",
+        "p",
+        "pre",
+        "section",
+        "table",
+        "tbody",
+        "td",
+        "th",
+        "thead",
+        "tr",
+        "ul",
     }
     HIDDEN = {"script", "style", "noscript", "template", "svg"}
 
@@ -166,10 +223,14 @@ class OfficialClient:
 
     def _download(self, url):
         self.pause()
-        request = urllib.request.Request(url, headers={
-            "User-Agent": AGENT, "Accept": "text/html,application/xhtml+xml,text/plain",
-            "Accept-Language": "en",
-        })
+        request = urllib.request.Request(
+            url,
+            headers={
+                "User-Agent": AGENT,
+                "Accept": "text/html,application/xhtml+xml,text/plain",
+                "Accept-Language": "en",
+            },
+        )
         with self.opener.open(request, timeout=45) as response:
             body = response.read(12_000_001)
             if len(body) > 12_000_000:
@@ -297,17 +358,25 @@ def validate(online=False, kb=KB, strict=False):
             raise ValueError("expected an array")
         for source in registry:
             required = {"url", "title", "publisher", "retrieved_at"}
-            if not isinstance(source, dict) or not required <= source.keys() or source.keys() - required - {"method", "snapshot_sha256"}:
+            if (
+                not isinstance(source, dict)
+                or not required <= source.keys()
+                or source.keys() - required - {"method", "snapshot_sha256"}
+            ):
                 raise ValueError("invalid source object")
             method = source.get("method", "http")
             if method not in ("http", "browser"):
                 raise ValueError("invalid source method")
             if method == "browser":
-                if not isinstance(source.get("snapshot_sha256"), str) or not re.fullmatch(r"[0-9a-f]{64}", source["snapshot_sha256"]):
+                if not isinstance(source.get("snapshot_sha256"), str) or not re.fullmatch(
+                    r"[0-9a-f]{64}", source["snapshot_sha256"]
+                ):
                     raise ValueError("invalid browser snapshot hash")
             elif "snapshot_sha256" in source:
                 raise ValueError("HTTP source cannot have a browser snapshot hash")
-            if not allowed_url(source["url"]) or not all(nonempty(source[key]) for key in ("title", "publisher")):
+            if not allowed_url(source["url"]) or not all(
+                nonempty(source[key]) for key in ("title", "publisher")
+            ):
                 raise ValueError("invalid source metadata")
             if not is_date(source["retrieved_at"]):
                 raise ValueError("invalid source date")
@@ -318,9 +387,14 @@ def validate(online=False, kb=KB, strict=False):
             source = sources.get(entry.get("source_url"))
             if source is None:
                 errors.append(f"{entry.get('id')}: source absent from sources.json")
-            elif any(entry.get(field) != source[key] for field, key in (
-                ("source_title", "title"), ("publisher", "publisher"), ("retrieved_at", "retrieved_at")
-            )):
+            elif any(
+                entry.get(field) != source[key]
+                for field, key in (
+                    ("source_title", "title"),
+                    ("publisher", "publisher"),
+                    ("retrieved_at", "retrieved_at"),
+                )
+            ):
                 errors.append(f"{entry.get('id')}: source metadata disagrees with sources.json")
     except (OSError, UnicodeError, ValueError, TypeError) as exc:
         errors.append("Invalid sources.json: " + str(exc))
@@ -368,8 +442,12 @@ def validate(online=False, kb=KB, strict=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--online", action="store_true", help="verify HTTP pages or saved browser snapshots")
-    parser.add_argument("--strict", action="store_true", help="treat missing browser snapshots as errors")
+    parser.add_argument(
+        "--online", action="store_true", help="verify HTTP pages or saved browser snapshots"
+    )
+    parser.add_argument(
+        "--strict", action="store_true", help="treat missing browser snapshots as errors"
+    )
     args = parser.parse_args()
     errors, count, source_count = validate(args.online, strict=args.strict)
     if errors:

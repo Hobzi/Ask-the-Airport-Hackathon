@@ -1,4 +1,5 @@
 """Check that each translated line preserves the source's literal fact values."""
+
 import re
 
 TOKEN_RE = re.compile(
@@ -24,4 +25,6 @@ def same_facts(original: str, generated: str) -> bool:
 
 
 def check_lines(originals: list[str], generated: list[str]) -> bool:
-    return len(originals) == len(generated) and all(same_facts(o, g) for o, g in zip(originals, generated))
+    return len(originals) == len(generated) and all(
+        same_facts(o, g) for o, g in zip(originals, generated)
+    )

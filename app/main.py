@@ -6,9 +6,9 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import config, intent, llm, validator
-from .answer import compose
-from .schiphol import cache
+from app import config, intent, llm, validator
+from app.answer import compose
+from app.schiphol import cache
 
 
 @asynccontextmanager
@@ -29,15 +29,27 @@ class ChatIn(BaseModel):
     message: str = Field(max_length=1000)
     spot: str | None = None
     lang: str | None = None  # e.g. "uk", "sk"; None or "en" = no translation
-    flight: str | None = None  # the passenger's flight remembered by the browser (localStorage), not by us
+    flight: str | None = (
+        None  # the passenger's flight remembered by the browser (localStorage), not by us
+    )
 
 
 # Topics where the remembered flight is what the passenger means ("where do I go?", "is it delayed?").
-FLIGHT_TOPICS = {"flight_status", "boarding", "cancelled", "delayed", "rights", "reduced_mobility", "unknown"}
+FLIGHT_TOPICS = {
+    "flight_status",
+    "boarding",
+    "cancelled",
+    "delayed",
+    "rights",
+    "reduced_mobility",
+    "unknown",
+}
 LOST_PROPERTY_TOPICS = {"lost_found", "missing_checked_baggage"}
-FLIGHT_WORDS = re.compile(r"(?<!\w)(gate|board|check.?in|terminal|depart|my flight|flight|where do i go|"
-                          r"рейс|гейт|выход|посадк|регистрац|вылет|куда (мне )?идти|політ|виліт|let\b|odlet)",
-                          re.IGNORECASE)
+FLIGHT_WORDS = re.compile(
+    r"(?<!\w)(gate|board|check.?in|terminal|depart|my flight|flight|where do i go|"
+    r"рейс|гейт|выход|посадк|регистрац|вылет|куда (мне )?идти|політ|виліт|let\b|odlet)",
+    re.IGNORECASE,
+)
 
 
 async def resolve_flight(body: ChatIn, parsed: dict) -> bool:
@@ -54,7 +66,9 @@ async def resolve_flight(body: ChatIn, parsed: dict) -> bool:
     remembered = (body.flight or "").replace(" ", "").upper()
     if not parsed.get("flight") and intent.FLIGHT_FULL.match(remembered):
         topics = set(parsed["topics"])
-        if topics & FLIGHT_TOPICS or (not topics & LOST_PROPERTY_TOPICS and FLIGHT_WORDS.search(body.message)):
+        if topics & FLIGHT_TOPICS or (
+            not topics & LOST_PROPERTY_TOPICS and FLIGHT_WORDS.search(body.message)
+        ):
             parsed["flight"], from_memory = remembered, True
     if parsed.get("flight"):
         await cache.ensure(parsed["flight"])  # cache hit or exactly one API request

@@ -12,6 +12,7 @@ class Source:
 @dataclass
 class Fact:
     """One verifiable statement. Every line shown to the passenger must come from a Fact."""
+
     text: str
     source_id: str
     kind: str = "info"  # info | action | right | uncertainty

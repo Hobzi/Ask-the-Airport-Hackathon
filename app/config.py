@@ -11,7 +11,9 @@ load_dotenv(ROOT / ".env")
 # SCHIPHOL_APP_ID / SCHIPHOL_APP_KEY are the old names, still accepted.
 SCHIPHOL_CLIENT_ID = os.getenv("SCHIPHOL_CLIENT_ID") or os.getenv("SCHIPHOL_APP_ID", "")
 SCHIPHOL_CLIENT_SECRET = os.getenv("SCHIPHOL_CLIENT_SECRET") or os.getenv("SCHIPHOL_APP_KEY", "")
-SCHIPHOL_API_URL = os.getenv("SCHIPHOL_API_URL", "https://api.schiphol.nl/public/public-flights/v4")
+SCHIPHOL_API_URL = os.getenv(
+    "SCHIPHOL_API_URL", "https://api.schiphol.nl/public/public-flights/v4"
+)
 SCHIPHOL_TOKEN_URL = os.getenv("SCHIPHOL_TOKEN_URL", "https://api.auth.schiphol.nl/oauth/token")
 SCHIPHOL_AUDIENCE = os.getenv("SCHIPHOL_AUDIENCE", "https://api.schiphol.nl/public")
 
