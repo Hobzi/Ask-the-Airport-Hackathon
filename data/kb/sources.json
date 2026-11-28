@@ -82,5 +82,21 @@
     "title": "Intercity direct | Travel | NS",
     "publisher": "Nederlandse Spoorwegen (NS)",
     "retrieved_at": "2026-11-28"
+  },
+  {
+    "url": "https://www.schiphol.nl/en/prepare-for-your-flight-at-schiphol/travel-support-schiphol/",
+    "title": "Schiphol | Practical information during delays or cancellations at Schiphol",
+    "publisher": "Royal Schiphol Group",
+    "retrieved_at": "2026-11-28",
+    "method": "browser",
+    "snapshot_sha256": "bb9e6955814b4ada7809ec77fb9844d5b835d32f1efbe1901e5675d4feaf8711"
+  },
+  {
+    "url": "https://www.schiphol.nl/en/at-schiphol/services/transferdesk/",
+    "title": "Schiphol | Transfer desk Schiphol: everything about transfers | Schiphol",
+    "publisher": "Royal Schiphol Group",
+    "retrieved_at": "2026-11-28",
+    "method": "browser",
+    "snapshot_sha256": "06b4d0a9efb56d9e1d24383da6e22ff47983411451cc16175ec372f7a2a453f3"
   }
 ]

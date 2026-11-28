@@ -1,5 +1,34 @@
 # Collection report
 
+## Browser continuation — 2026-11-28
+
+Priority 1 adds 11 entries: disruptions **3 → 8**, transfer **3 → 9**;
+total **81 → 92**, sources **14 → 16**. The original 81 entries are unchanged.
+Browser-collected pages: [disruption support](https://www.schiphol.nl/en/prepare-for-your-flight-at-schiphol/travel-support-schiphol/)
+and [transfer desks](https://www.schiphol.nl/en/at-schiphol/services/transferdesk/).
+Rendered `main.innerText` is saved as UTF-8 in ignored `_cache/snapshots/`, keyed
+by SHA-256; source registry records method, digest and retrieval date.
+Schiphol robots.txt was read first; neither path is disallowed. One browser tab,
+more than three seconds between loads, no user-agent/header/cookie spoofing.
+No bot challenge encountered. The cookie banner's Decline option was selected.
+
+Closed: airline rebooking contact route, information/service-desk locations,
+missed/cancelled-connection help and four transfer-desk locations/hours.
+The generic airline-to-desk mapping mentions additional desks outside the four
+listing cards; it was not used as an exhaustive operational assignment.
+No primary-law text collected at this checkpoint, so no law contradiction review
+is yet possible. Remaining priorities continue below in later checkpoints.
+
+Checkpoint command: `python scripts/validate_kb.py`:
+```text
+PASS (offline): 92 entries; 16 sources; 0 errors
+```
+Full final online/strict output will be recorded at the end of this continuation.
+
+The report below is the **historical first-run report**, retained as provenance;
+its zero operational counts and download-only evidence policy are superseded by
+this continuation and the current README/validator.
+
 Collection date: **2026-11-28**. Branch: `feature/dev3-knowledge-base`.
 
 **81 entries from 14 official source pages. Both final validation commands exited 0.** Quotes contain at most 49 words. Only the six requested deliverables are intended for the commit; collection helpers, full-page caches, temporary fixtures and logs are removed.

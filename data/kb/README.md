@@ -1,5 +1,27 @@
 # Ask the Airport: verified knowledge base
 
+## Browser evidence continuation
+
+The continuation preserves the original 81 entries and adds evidence from real
+Orca browser pages. Current coverage and validation outputs are in REPORT.md;
+the first-run descriptions below are historical where they conflict with this section.
+Each source has `method: http` or `method: browser` (legacy omitted method means
+HTTP). Browser sources also record `snapshot_sha256` and `retrieved_at`.
+The rendered main text is saved as UTF-8 bytes at
+`data/kb/_cache/snapshots/<sha256>.txt`. `_cache/` is ignored and never committed.
+
+```powershell
+python scripts/validate_kb.py
+python scripts/validate_kb.py --online --strict
+```
+
+Online checks fetch HTTP sources afresh. For browser sources they verify the saved
+bytes' SHA-256 and match quotes, location text and hours against that snapshot;
+they do not re-download the blocked page. Output identifies `browser-snapshot`
+and its retrieval date. A missing local snapshot is a warning in ordinary online
+mode and an error with `--strict`; a corrupt snapshot is always an error.
+Offline validation checks registry metadata and entry structure, without the cache.
+
 Collected on **2026-11-28**. This is a verified core with significant airport-operational gaps; see [gaps.md](gaps.md) and [REPORT.md](REPORT.md). An uncovered question must remain unanswered by the chatbot. These files do not change the application's existing knowledge-base loader.
 
 Only the following official domains and their subdomains are allowed: `schiphol.nl`, `eur-lex.europa.eu`, `europa.eu`, `curia.europa.eu`, `government.nl`, `ilent.nl`, `marechaussee.nl`, and `ns.nl`. English pages are preferred. Dutch authority pages are used where their English counterpart could not be downloaded securely; their quotes remain in Dutch and the answers are short English restatements.

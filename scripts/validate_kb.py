@@ -1,6 +1,7 @@
 """Validate Ask the Airport's official-source knowledge base (standard library only)."""
 
 import argparse
+import hashlib
 from datetime import date
 from html import unescape
 from html.parser import HTMLParser
@@ -225,7 +226,7 @@ def read_json(text):
     return json.loads(text, parse_constant=reject_constant, object_pairs_hook=unique_object)
 
 
-def validate(online=False, kb=KB):
+def validate(online=False, kb=KB, strict=False):
     errors = []
     entries = []
     try:
@@ -295,8 +296,17 @@ def validate(online=False, kb=KB):
         if not isinstance(registry, list):
             raise ValueError("expected an array")
         for source in registry:
-            if not isinstance(source, dict) or set(source) != {"url", "title", "publisher", "retrieved_at"}:
+            required = {"url", "title", "publisher", "retrieved_at"}
+            if not isinstance(source, dict) or not required <= source.keys() or source.keys() - required - {"method", "snapshot_sha256"}:
                 raise ValueError("invalid source object")
+            method = source.get("method", "http")
+            if method not in ("http", "browser"):
+                raise ValueError("invalid source method")
+            if method == "browser":
+                if not isinstance(source.get("snapshot_sha256"), str) or not re.fullmatch(r"[0-9a-f]{64}", source["snapshot_sha256"]):
+                    raise ValueError("invalid browser snapshot hash")
+            elif "snapshot_sha256" in source:
+                raise ValueError("HTTP source cannot have a browser snapshot hash")
             if not allowed_url(source["url"]) or not all(nonempty(source[key]) for key in ("title", "publisher")):
                 raise ValueError("invalid source metadata")
             if not is_date(source["retrieved_at"]):
@@ -318,8 +328,25 @@ def validate(online=False, kb=KB):
         client = OfficialClient()
         for url in sorted({entry["source_url"] for entry in entries}):
             try:
-                page, _ = client.fetch(url)
-                page_text = normalize(page.text)
+                source = sources[url]
+                if source.get("method", "http") == "browser":
+                    digest = source["snapshot_sha256"]
+                    snapshot = kb / "_cache" / "snapshots" / (digest + ".txt")
+                    if not snapshot.is_file():
+                        message = f"Missing browser snapshot for {url}: {snapshot}"
+                        if strict:
+                            errors.append(message)
+                        else:
+                            print("WARNING: " + message, flush=True)
+                        continue
+                    saved = snapshot.read_bytes()
+                    if hashlib.sha256(saved).hexdigest() != digest:
+                        raise ValueError("Browser snapshot SHA-256 mismatch")
+                    page_text = normalize(saved.decode("utf-8"))
+                    print(f"browser-snapshot {source['retrieved_at']} {url}", flush=True)
+                else:
+                    page, _ = client.fetch(url)
+                    page_text = normalize(page.text)
                 for entry in entries:
                     if entry["source_url"] != url:
                         continue
@@ -341,9 +368,10 @@ def validate(online=False, kb=KB):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--online", action="store_true", help="re-download sources and verify quotes")
+    parser.add_argument("--online", action="store_true", help="verify HTTP pages or saved browser snapshots")
+    parser.add_argument("--strict", action="store_true", help="treat missing browser snapshots as errors")
     args = parser.parse_args()
-    errors, count, source_count = validate(args.online)
+    errors, count, source_count = validate(args.online, strict=args.strict)
     if errors:
         for error in errors:
             print("ERROR: " + error)

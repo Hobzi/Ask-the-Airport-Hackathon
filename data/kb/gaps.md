@@ -1,5 +1,13 @@
 # Unanswered questions and excluded evidence
 
+## Continuation status — 2026-11-28
+
+The historical gaps below describe the first run. Browser verification now closes
+disruption contact routes and service/information-desk locations, plus four
+transfer-desk listings and missed/cancelled-flight help. See REPORT.md and sources.json.
+No bot challenges encountered on Schiphol in this continuation so far.
+Remaining priorities are still open until explicitly closed in this section.
+
 Collection date: **2026-11-28**. Missing information is intentional. A page being listed below is not permission for the chatbot to answer from it. No fact from an inaccessible page was promoted into an entry. `Not found` below includes failure to find a version that can pass the required fresh standard-library download and literal-quote check.
 
 ## Five most important gaps
