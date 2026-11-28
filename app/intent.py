@@ -36,6 +36,7 @@ KEYWORDS = {
         r"wheelchair", r"reduced mobility", r"assistance", r"disab", r"коляск", r"инвалид", r"інвалід", r"vozík", r"rolstoel",
     ],
     "pharmacy": [r"pharmac", r"аптек", r"lekáre", r"apothe"],
+    "boarding": [r"boarding\b(?!\s+pass\b)", r"(?:can|do) (?:i|we) board\b", r"посадк", r"nástup", r"instap"],
     "rights": [
         r"entitle", r"rights\b", r"right\s+to\b", r"compensat", r"refund", r"права?\b", r"компенсац",
         r"náhrad", r"nárok", r"eu\s*261\b",
@@ -45,7 +46,9 @@ TOPIC_PATTERNS = {
     topic: [re.compile(rf"\b(?:{pattern})", re.IGNORECASE) for pattern in patterns]
     for topic, patterns in KEYWORDS.items()
 }
-INTENTS = ["flight_status", "cancelled", "delayed", "reduced_mobility", "pharmacy", "rights", "manipulation", "unknown"]
+INTENTS = [
+    "flight_status", "boarding", "cancelled", "delayed", "reduced_mobility", "pharmacy", "rights", "manipulation", "unknown",
+]
 
 
 def _find_flight(message: str, exists: Callable[[str], bool] | None) -> str | None:

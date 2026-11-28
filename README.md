@@ -24,7 +24,7 @@ question → intent (rules first, LLM only if rules find nothing)
          → optional LLM translation, accepted only when each line preserves its literal fact values
 ```
 - `app/schiphol.py`: Schiphol API adapter, status codes and priority, background poller (limit 100 req/min, honours `Retry-After`)
-- `app/answer.py`: composes the answer from facts; every fact has a `source_id`
+- `app/answer.py` attaches a source to each fact and uses published boarding times and delay details alongside the primary flight status.
 - `app/validator.py` checks the count and order of numbers, times, codes and URLs in each translated line. This check covers literal values only. Rejected translations fall back to the English template.
 - `app/intent.py` extracts flight numbers from the passenger's message, prefers matches found in the Schiphol cache and uses keyword rules with an optional LLM fallback for topics.
 - `data/laws.json` holds source-checked summaries for EU261 and Regulation 1107/2006. Only entries marked `verified: true` are shown as rights.

@@ -110,6 +110,61 @@ def test_missing_gate_produces_a_check_screens_message(monkeypatch):
     assert "Check the departure screens for the gate number" in answer.facts[1].text
 
 
+@pytest.mark.parametrize(("message", "expected"), [
+    ("When does boarding for kl 0645 start?", "Expected boarding start: 2026-11-28T12:40:00+01:00."),
+    ("When does boarding for HV5678 start?", "Schiphol has not provided a boarding start time."),
+    ("When does boarding start?", "Enter the flight number from your boarding pass"),
+])
+def test_chat_answers_boarding_questions(monkeypatch, message, expected):
+    monkeypatch.setattr(llm, "enabled", lambda: False)
+    response = TestClient(app).post("/api/chat", json={"message": message})
+
+    assert response.status_code == 200
+    assert any(expected in fact["text"] for fact in response.json()["facts"])
+
+
+def test_gate_change_keeps_the_delay_and_its_source():
+    answer = compose(intent.rule_parse("HV5678"))
+
+    assert answer.headline.endswith("Gate change")
+    assert any(fact.text == "Expected departure: 2026-11-28T18:10:00+01:00." and fact.source_id == "schiphol"
+               for fact in answer.facts)
+    assert any(fact.kind == "right" and "Art. 6" in fact.text for fact in answer.facts)
+
+
+def test_stale_gate_closing_points_to_live_screens(monkeypatch):
+    freshness = dict(cache.freshness(), mode="stale")
+    flight = dict(cache.get("KL0645"), statuses=["GCL"])
+    monkeypatch.setattr(cache, "freshness", lambda: freshness)
+    monkeypatch.setattr(cache, "get", lambda flight_no: flight)
+    answer = compose(intent.rule_parse("KL0645"))
+
+    assert answer.data_mode == "stale"
+    assert "live information" in answer.facts[0].text
+    assert answer.sources["schiphol"].fetched_at == freshness["fetched_at"]
+    assert "action" not in kinds(answer)
+    assert any(fact.text == "Departure gate: E18." for fact in answer.facts)
+
+
+def test_arrival_tomorrow_reports_a_later_landing(monkeypatch):
+    landing = "2026-11-29T01:00:00+01:00"
+    flight = dict(cache.get("KL1999"), statuses=["TOM"], estimated=landing, actual=None)
+    monkeypatch.setattr(cache, "get", lambda flight_no: flight)
+    answer = compose(intent.rule_parse("KL1999"))
+
+    assert any(fact.text == f"Expected landing: {landing}." for fact in answer.facts)
+    assert all("departure" not in fact.text for fact in answer.facts)
+
+
+def test_cancelled_flight_does_not_publish_old_boarding_time(monkeypatch):
+    flight = dict(cache.get("KL1234"), boarding_time="2026-11-28T13:35:00+01:00")
+    monkeypatch.setattr(cache, "get", lambda flight_no: flight)
+    answer = compose(intent.rule_parse("When does boarding for KL1234 start?"))
+
+    assert answer.headline.endswith("Cancelled")
+    assert all("13:35" not in fact.text for fact in answer.facts)
+
+
 def test_validator_rejects_changed_numbers():
     assert validator.same_facts("Gate D7 at 14:05", "Выход D7 в 14:05")
     assert not validator.same_facts("Gate D7 at 14:05", "Выход D8 в 14:05")
@@ -150,17 +205,19 @@ def test_chat_validates_llm_intent(monkeypatch, reply, topics):
 @pytest.mark.parametrize(("reply", "translated"), [
     (["unexpected top-level result"], False),
     ({"lines": None}, False),
-    ({"lines": ["Рейс HV5678 (FCO): смена выхода"]}, False),
-    ({"lines": ["Смена выхода", None, "Новый выход C12."]}, False),
+    ({"lines": ["Рейс KL0645 (JFK): посадка"]}, False),
+    ({"lines": ["Посадка", None, "Посадка у выхода E18.", "Начало посадки: 2026-11-28T12:40:00+01:00."]}, False),
     ({"lines": [
-        "Рейс HV5678 (FCO): смена выхода",
-        "Статус GCH: смена выхода.",
-        "Новый выход C12.",
+        "Рейс KL0645 (JFK): посадка",
+        "Статус BRD: посадка.",
+        "Посадка началась у выхода E18.",
+        "Ожидаемое начало посадки: 2026-11-28T12:40:00+01:00.",
     ]}, False),
     ({"lines": [
-        "Рейс HV5678 (FCO): смена выхода",
-        "Статус GCH: смена выхода. По расписанию 2026-11-28T15:30:00+01:00.",
-        "Новый выход C12.",
+        "Рейс KL0645 (JFK): посадка",
+        "Статус BRD: посадка. Вылет по расписанию: 2026-11-28T13:20:00+01:00.",
+        "Посадка началась у выхода E18.",
+        "Ожидаемое начало посадки: 2026-11-28T12:40:00+01:00.",
     ]}, True),
 ])
 def test_chat_preserves_sources_and_falls_back_on_invalid_translation(monkeypatch, reply, translated):
@@ -170,8 +227,8 @@ def test_chat_preserves_sources_and_falls_back_on_invalid_translation(monkeypatc
     monkeypatch.setattr(llm, "enabled", lambda: True)
     monkeypatch.setattr(llm, "_complete", complete)
     client = TestClient(app)
-    baseline = client.post("/api/chat", json={"message": "HV5678"}).json()
-    response = client.post("/api/chat", json={"message": "HV5678", "lang": "ru"})
+    baseline = client.post("/api/chat", json={"message": "KL0645"}).json()
+    response = client.post("/api/chat", json={"message": "KL0645", "lang": "ru"})
     assert response.status_code == 200
     result = response.json()
     assert result["translated"] is translated
