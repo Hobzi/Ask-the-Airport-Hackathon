@@ -1,9 +1,8 @@
 """Thin client for an OpenAI-compatible LLM endpoint (Perun).
 
-The LLM only classifies questions and translates verified text; it
-never writes facts. Requests use temperature 0. When the endpoint is
-not set or fails, callers get None and fall back to deterministic
-behaviour.
+The LLM classifies questions and translates verified text. Requests
+use temperature 0. A disabled, unconfigured, or failed endpoint
+returns None and callers fall back to deterministic behaviour.
 """
 
 import json
@@ -24,12 +23,14 @@ _TRANSLATE_PROMPT = (
 
 
 def enabled() -> bool:
-    """Whether an LLM endpoint is configured."""
-    return config.llm_configured()
+    """Whether Perun is enabled and ready to receive requests."""
+    return config.LLM_ENABLED and config.llm_configured()
 
 
 async def _complete(system: str, user: str, json_mode: bool = False) -> str | None:
     """Sends one chat completion request; returns the text or None."""
+    if not enabled():
+        return None
     payload: dict = {
         "model": config.LLM_MODEL,
         "temperature": 0,

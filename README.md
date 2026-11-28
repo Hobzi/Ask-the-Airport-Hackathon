@@ -26,6 +26,10 @@ pytest -q
 
 Without keys the app still runs: flights come from a **synthetic snapshot** (labelled in the UI), and answers use English templates without an LLM.
 
+### Optional Perun integration
+
+Perun is off by default, even when endpoint settings are present. To enable it, set `LLM_ENABLED=true`, `LLM_BASE_URL` and `LLM_MODEL` in `.env`. Set `LLM_API_KEY` if the endpoint requires it, then restart the server. `/api/status` reports whether Perun is enabled and configured. If a request fails or a translation fails validation, the chat uses its local answer.
+
 ### Demo smoke test
 
 With the app running in snapshot mode, try these questions in the browser.
@@ -70,6 +74,5 @@ The assistant only reads data. It refuses requests to send money or act on someo
 | Demo flights | `data/flights_snapshot.json` | Synthetic, made up for the demo |
 
 ## TODO
-- [ ] Perun: set `LLM_BASE_URL` / `LLM_MODEL`
 - [ ] Update the EU261 summaries before [Regulation (EU) 2026/2202](https://eur-lex.europa.eu/eli/reg/2026/2202/oj) applies on 23 October 2027
 - [ ] QR codes for the demo spots

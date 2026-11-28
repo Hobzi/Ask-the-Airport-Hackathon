@@ -66,3 +66,15 @@ def test_exact_example_still_wins_with_scoring_off():
     assert kb.match_guidance("How do I connect to Wi-Fi?", scored=False) == (
         "facilities-schiphol-wifi-connect-001",
     )
+
+
+def test_all_recorded_questions_return_their_answer_and_source(ask):
+    for entry in kb._entries_by_id().values():
+        for question in entry["question_examples"]:
+            reply = ask(question, flight="KL1234")
+            assert reply["parsed"]["kb_entries"] == [entry["id"]], question
+            assert not reply["flight_from_memory"], question
+            (fact,) = reply["facts"]
+            (source,) = reply["sources"]
+            assert fact["text"] == entry["answer"] and fact["source_id"] == source["id"], question
+            assert source["url"] == entry["source_url"], question
