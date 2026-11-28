@@ -1,5 +1,5 @@
 {
-  "_note": "QR spots. A QR encodes /?spot=<id>. Descriptions and links are PLACEHOLDERS until checked on schiphol.nl (verified=false).",
+  "_note": "A QR code encodes /?spot=<id>. Service details were checked against the linked Schiphol pages on 2026-11-28. QR spots are demo labels until their placement is verified.",
   "airport": {"iata": "AMS", "icao": "EHAM", "name": "Amsterdam Airport Schiphol", "url": "https://www.schiphol.nl/en/"},
   "spots": {
     "info-desk": {"name": "Information desk (Plaza)", "verified": false},
@@ -9,9 +9,9 @@
     "airline-desks": {"name": "Airline service desks", "verified": false}
   },
   "services": [
-    {"id": "pharmacy", "name": "Pharmacy", "where": "TODO: fill from schiphol.nl / OSM", "hours": null, "verified": false,
-     "url": "https://www.schiphol.nl/en/"},
-    {"id": "assistance", "name": "Assistance for passengers with reduced mobility", "where": "TODO: fill from schiphol.nl", "hours": null, "verified": false,
-     "url": "https://www.schiphol.nl/en/"}
+    {"id": "pharmacy", "name": "Airport Medical Services pharmacy", "where": "Before security, go to Departure Hall 2 above the check-in desks near desk 16. After security, go to Lounge 2. Follow the First Aid signs from either side", "hours": "24/7", "verified": true,
+     "url": "https://www.schiphol.nl/en/at-schiphol/services/pharmacy/"},
+    {"id": "assistance", "name": "Assistance for passengers with reduced mobility", "where": "For departures, go to your airline's check-in desk or a Schiphol assistance call point. You can ask at check-in even if you did not book assistance in advance", "hours": null, "verified": true,
+     "url": "https://www.schiphol.nl/en/assistance/request/"}
   ]
 }

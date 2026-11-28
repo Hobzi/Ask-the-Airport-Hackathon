@@ -114,11 +114,24 @@ def test_server_error_and_rate_limit_are_retried():
     assert c.get("HV6491") is not None and fake.flight_calls == 3
 
 
-def test_client_error_is_not_retried_and_reported():
-    fake = FakeSchiphol(script=[404])
+def test_auth_error_is_not_retried_and_reported():
+    fake = FakeSchiphol(script=[403])
     c = ensure_all(fake, "HV6491")
     assert c.get("HV6491") is None and fake.flight_calls == 1
-    assert "404" in c.last_error
+    assert "403" in c.last_error
+
+
+def test_invalid_flight_name_means_not_found_not_outage():
+    fake = FakeSchiphol(script=[400])
+    c = ensure_all(fake, "AB12345")
+    assert c.get("AB12345") is None and fake.flight_calls == 1
+    assert c.last_error is None
+
+
+def test_too_short_number_is_not_sent_to_the_api():
+    fake = FakeSchiphol()
+    ensure_all(fake, "E18")
+    assert fake.flight_calls == 0
 
 
 def test_unknown_flight_is_cached_briefly():

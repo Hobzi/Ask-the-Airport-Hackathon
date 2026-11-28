@@ -33,7 +33,7 @@ class ChatIn(BaseModel):
 
 
 # Topics where the remembered flight is what the passenger means ("where do I go?", "is it delayed?").
-FLIGHT_TOPICS = {"flight_status", "cancelled", "delayed", "rights", "reduced_mobility", "unknown"}
+FLIGHT_TOPICS = {"flight_status", "boarding", "cancelled", "delayed", "rights", "reduced_mobility", "unknown"}
 FLIGHT_WORDS = re.compile(r"(?<!\w)(gate|board|check.?in|terminal|depart|my flight|flight|where do i go|"
                           r"рейс|гейт|выход|посадк|регистрац|вылет|куда (мне )?идти|політ|виліт|let\b|odlet)",
                           re.IGNORECASE)

@@ -131,7 +131,12 @@ def ttl_seconds(f: dict | None, now: datetime) -> int:
 
 
 class ApiError(Exception):
-    pass
+    def __init__(self, message: str, status: int | None = None) -> None:
+        super().__init__(message)
+        self.status = status
+
+
+MIN_FLIGHT_NAME = 5  # the API rejects shorter flightName values with HTTP 400 ("KL123" is the shortest real form)
 
 
 class TokenProvider:
@@ -237,9 +242,17 @@ class FlightCache:
         e = self.entries.get(no)
         if e and time.monotonic() < e.fresh_until:
             return e.flight
+        if len(no) < MIN_FLIGHT_NAME:  # cannot be a flight number the API knows; no request needed
+            return None
         try:
             items = await self._request({"flightName": no})
-        except Exception as ex:  # keep the old data; the freshness badge shows its age
+        except ApiError as ex:
+            if ex.status in (400, 404):  # the API says "no such flight": not an outage
+                items = []
+            else:
+                self.last_error = f"{type(ex).__name__}: {ex}"
+                return e.flight if e else None
+        except Exception as ex:  # network trouble: keep the old data; the freshness badge shows its age
             self.last_error = f"{type(ex).__name__}: {ex}"
             return e.flight if e else None
         self.last_error = None
@@ -278,7 +291,7 @@ class FlightCache:
             if r.status_code >= 500:
                 await asyncio.sleep(0.5 * 2 ** attempt)
                 continue
-            raise ApiError(f"Schiphol API answered HTTP {r.status_code}")
+            raise ApiError(f"Schiphol API answered HTTP {r.status_code}", r.status_code)
         raise ApiError("Schiphol API did not answer after retries")
 
 

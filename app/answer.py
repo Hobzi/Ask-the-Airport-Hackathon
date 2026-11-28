@@ -3,17 +3,16 @@ from datetime import datetime
 
 from . import kb
 from .models import Answer, Fact, Source
-from .schiphol import ARRIVAL_STATUSES, DEPARTURE_STATUSES, FINAL_STATUSES, SOURCE_TITLE, SOURCE_URL, cache, ordered_statuses
+from .schiphol import ARRIVAL_STATUSES, DEPARTURE_STATUSES, FINAL_STATUSES, SOURCE_TITLE, SOURCE_URL, cache, primary_status
 
 ACTIONS = {
     "CNX": "Go to your airline's service desk or use the airline app to rebook or get a refund.",
-    "TOM": "Your flight now operates tomorrow. Ask your airline about a hotel (see your rights below).",
+    "TOM": "Schiphol expects departure on a later date than scheduled. Ask your airline about overnight arrangements.",
     "GTD": "Boarding is closed. Go to your airline's transfer or service desk.",
     "GCL": "The gate is closing now. Go to gate {gate} immediately.",
     "BRD": "Boarding has started at gate {gate}.",
     "GTO": "Your gate {gate} is open. You can go there now.",
     "GCH": "Your gate has changed. New gate: {gate}.",
-    "DEL": "Your flight is delayed. New expected departure: {estimated}.",
     "WIL": "Your gate is not ready yet. Wait in the lounge area.",
     "DEP": "This flight has departed.",
     "DIV": "This flight was diverted and will not land at Schiphol.",
@@ -22,13 +21,27 @@ ACTIONS = {
     "LND": "The flight has landed.",
 }
 
+MISSING_ACTION_VALUE = {
+    "GCL": ("gate", "The gate is closing. Check the departure screens for the gate number."),
+    "BRD": ("gate", "Boarding has started. Check the departure screens for the gate number."),
+    "GTO": ("gate", "The gate is open. Check the departure screens for the gate number."),
+    "GCH": ("gate", "The gate has changed. Check the departure screens for the new gate number."),
+    "FIB": ("belts", "The first bags are expected soon. Check the baggage screens for the belt number."),
+    "ARR": ("belts", "Baggage delivery is complete. Check the baggage screens for the belt number."),
+}
 
-def hhmm(dt: datetime | None, ref: datetime | None = None) -> str:
+GATE_ACTIONS = {"GCL", "BRD", "GTO", "GCH"}
+BOARDING_ENDED = {"GTD", "DEP"}
+
+
+def hhmm(dt: datetime | str | None, ref: datetime | None = None) -> str:
     """14:05, plus the date when it differs from `ref` (e.g. a delay past midnight)."""
     if not dt:
         return "unknown"
+    if isinstance(dt, str):  # defensive: data that was not normalized
+        return dt
     s = dt.strftime("%H:%M")
-    return s + dt.strftime(" (%d %b)") if ref and dt.date() != ref.date() else s
+    return s + dt.strftime(" (%d %b)") if isinstance(ref, datetime) and dt.date() != ref.date() else s
 
 
 def fmt_minutes(m: int) -> str:
@@ -37,101 +50,129 @@ def fmt_minutes(m: int) -> str:
 
 
 def delay_minutes(f: dict) -> int | None:
-    if f["scheduled"] and f["estimated"]:
+    if isinstance(f["scheduled"], datetime) and isinstance(f["estimated"], datetime):
         return int((f["estimated"] - f["scheduled"]).total_seconds() // 60)
     return None
 
 
-def other_airport(f: dict) -> str | None:
-    """Final destination for departures, origin for arrivals."""
-    if not f["route"]:
-        return None
-    return f["route"][-1] if f["direction"] == "D" else f["route"][0]
+def flight_source(freshness: dict) -> Source:
+    title = SOURCE_TITLE + (" (synthetic snapshot)" if freshness["mode"] == "snapshot" else "")
+    return Source(id="schiphol", title=title, url=SOURCE_URL, fetched_at=freshness["fetched_at"])
 
 
-def flight_source(flight_no: str) -> Source:
-    fr = cache.freshness(flight_no)
-    return Source(id="schiphol", title=SOURCE_TITLE + (" (synthetic snapshot)" if fr["mode"] == "snapshot" else ""),
-                  url=SOURCE_URL, fetched_at=fr["fetched_at"])
-
-
-def _departure_details(ans: Answer, f: dict, src: Source, ordered: list[str]) -> None:
-    """Where to go and until when: check-in, security, passport control, gate times."""
-    if FINAL_STATUSES & set(ordered):
+def _departure_details(ans: Answer, f: dict, src: Source, code: str | None) -> None:
+    """Where to go before the gate: check-in, security filter, passport control, visa."""
+    if code in FINAL_STATUSES:
         return
-    c = f["checkin"]
+    c = f.get("checkin")
     if c:
         desks = f", desks {c['desk_from']}-{c['desk_to']}" if c["desk_from"] is not None else ""
         hours = f", open {hhmm(c['opens'])}-{hhmm(c['closes'])}" if c["opens"] and c["closes"] else ""
-        rows = ", ".join(c["rows"])
-        ans.add(Fact(f"Check-in: row{'s' if len(c['rows']) > 1 else ''} {rows}{desks}{hours}.", src.id), src)
-    if f["security_filter"]:
+        ans.add(Fact(f"Check-in: row{'s' if len(c['rows']) > 1 else ''} {', '.join(c['rows'])}{desks}{hours}.", src.id), src)
+    if f.get("security_filter"):
         ans.add(Fact(f"Expected security filter: {f['security_filter']}.", src.id), src)
-    if f["schengen"] == "schengen":
+    if f.get("schengen") == "schengen":
         ans.add(Fact("This is a Schengen flight: no passport control on the way to the gate.", src.id), src)
-    elif f["schengen"] in ("non_eu", "eu_non_schengen"):
+    elif f.get("schengen") in ("non_eu", "eu_non_schengen"):
         ans.add(Fact("This is a non-Schengen flight: you pass passport control before the gate. Plan extra time.", src.id), src)
-    if f["visa"]:
+    if f.get("visa"):
         ans.add(Fact("The airport marks this destination as possibly requiring a visa. Check the entry rules with your airline.",
                      src.id, "uncertainty"), src)
-    times = [(label, f[key]) for label, key in
-             (("gate opens", "gate_open"), ("boarding", "boarding_time"), ("gate closes", "gate_closing")) if f[key]]
-    if times:
-        ans.add(Fact("Expected times: " + ", ".join(f"{label} {hhmm(t)}" for label, t in times) + ".", src.id), src)
 
 
-def _flight_facts(ans: Answer, flight_no: str) -> dict | None:
-    src = flight_source(flight_no)
+def _flight_facts(ans: Answer, flight_no: str, asks_boarding: bool, freshness: dict) -> str | None:
+    src = flight_source(freshness)
+    stale = ans.data_mode == "stale"
+    if stale:
+        ans.add(Fact("These flight records may be out of date. Check the airport screens for live information.",
+                     src.id, "uncertainty"), src)
     f = cache.get(flight_no)
     if not f:
-        ans.headline = f"Flight {flight_no} not found"
-        msg = (f"Flight {flight_no} was not found in the current Schiphol data. Check the number on your "
+        msg = (f"Flight {flight_no} was not found in the available Schiphol data. Check the number on your "
                "boarding pass or the departure screens.")
         if cache.last_error:
             msg = (f"We could not reach the Schiphol flight data right now, so we cannot confirm flight {flight_no}. "
                    "Please check the departure screens.")
         ans.add(Fact(msg, src.id, "uncertainty"), src)
         return None
+    code, unknown = primary_status(f["statuses"], f["direction"])
+    departure = f["direction"] == "D"
+    names = DEPARTURE_STATUSES if departure else ARRIVAL_STATUSES
+    route = ", ".join(f["route"])
+    ans.headline = f"Flight {f['flight']}" + (f" ({route})" if route else "")
+    main_flight = f.get("main_flight")
+    if main_flight and main_flight != f["flight"]:  # the API returns codeshares as separate records
+        ans.add(Fact(f"{f['flight']} is a codeshare number. The flight is operated as {main_flight}.", src.id), src)
 
-    ordered, unknown = ordered_statuses(f["statuses"], f["direction"])
-    names = DEPARTURE_STATUSES if f["direction"] == "D" else ARRIVAL_STATUSES
-    other = other_airport(f) or "?"
-    way = f"to {other}" if f["direction"] == "D" else f"from {other}"
-    ans.headline = f"Flight {f['flight']} {way}: {names[ordered[0]]}" if ordered else f"Flight {f['flight']} {way}"
-    # The API returns codeshares as separate records pointing to the operating flight via mainFlight.
-    if f["main_flight"] and f["main_flight"] != f["flight"]:
-        ans.add(Fact(f"{f['flight']} is a codeshare number. The flight is operated as {f['main_flight']}.", src.id), src)
-
-    when = "departure" if f["direction"] == "D" else "arrival"
-    status_text = ", ".join(f"{c} ({names[c]})" for c in ordered) or "no status yet"
-    where = ", ".join(x for x in (f"terminal {f['terminal']}" if f["terminal"] else "",
-                                  f"gate {f['gate']}" if f["gate"] else "") if x)
-    ans.add(Fact(f"Status: {status_text}. Scheduled {when}: {hhmm(f['scheduled'])}"
-                 + (f", {where}" if where else "") + ".", src.id), src)
-    dm = delay_minutes(f)
-    if dm is not None and dm > 10:
-        ans.add(Fact(f"Expected {when}: {hhmm(f['estimated'], f['scheduled'])}, which is {fmt_minutes(dm)} late.", src.id), src)
-
-    for code in ordered[:3]:
-        if code in ACTIONS:
-            text = ACTIONS[code].format(gate=f["gate"] or "not assigned yet",
-                                        estimated=hhmm(f["estimated"], f["scheduled"]),
-                                        belts=", ".join(f["belts"]) or "not assigned yet")
-            ans.add(Fact(text, src.id, "action"), src)
-    if f["direction"] == "D":
-        _departure_details(ans, f, src, ordered)
+    schedule_label = "departure" if departure else "arrival"
+    where = ", ".join(x for x in (f"terminal {f['terminal']}" if f.get("terminal") else "",) if x)
+    schedule = f"Scheduled {schedule_label}: {hhmm(f['scheduled'])}" + (f", {where}" if where else "") + "."
+    if code:
+        ans.headline += f": {names[code]}"
+        ans.add(Fact(f"Status {code}: {names[code]}. {schedule}", src.id), src)
+        if not stale and code == "TOM" and not departure:
+            ans.add(Fact("Schiphol expects arrival on a later date than scheduled.", src.id), src)
+        elif not stale and code in ACTIONS:
+            missing = MISSING_ACTION_VALUE.get(code)
+            if missing and not f[missing[0]]:
+                ans.add(Fact(missing[1], src.id, "uncertainty"), src)
+            else:
+                text = ACTIONS[code].format(gate=f["gate"], belts=", ".join(f["belts"]))
+                ans.add(Fact(text, src.id, "action"), src)
+    elif f["scheduled"]:
+        ans.add(Fact(schedule, src.id), src)
     if unknown:
         ans.add(Fact(f"The airport reports a status we cannot interpret ({', '.join(unknown)}). "
                      "Please check the departure screens or ask at an information desk.", src.id, "uncertainty"), src)
-    if f["direction"] == "D" and not f["gate"] and not FINAL_STATUSES & set(ordered):
-        ans.add(Fact("No gate has been assigned yet.", src.id, "uncertainty"), src)
-    return f
+    elif code is None:
+        ans.add(Fact("Schiphol has not provided a flight status.", src.id, "uncertainty"), src)
+
+    if code == "CNX":
+        return "cancelled"
+    if not departure:
+        if f["actual"] and code != "DIV":
+            ans.add(Fact(f"Actual landing: {hhmm(f['actual'], f['scheduled'])}.", src.id), src)
+        elif f["estimated"] and code not in {"DIV", "LND", "FIB", "ARR"}:
+            ans.add(Fact(f"Expected landing: {hhmm(f['estimated'], f['scheduled'])}.", src.id), src)
+        if asks_boarding:
+            ans.add(Fact("This record is for an arriving flight. Check the flight number of your departure.",
+                         src.id, "uncertainty"), src)
+        return None
+
+    delayed = code == "TOM" or "DEL" in f["statuses"]
+    if code not in BOARDING_ENDED:
+        if delayed:
+            if code not in {"TOM", "DEL"}:
+                ans.add(Fact("Schiphol also reports a departure delay (DEL).", src.id), src)
+            if f["estimated"]:
+                dm = delay_minutes(f)
+                late = f", which is {fmt_minutes(dm)} late" if dm and dm > 10 else ""
+                ans.add(Fact(f"Expected departure: {hhmm(f['estimated'], f['scheduled'])}{late}.", src.id), src)
+            else:
+                ans.add(Fact("Schiphol has not provided a revised departure time.", src.id, "uncertainty"), src)
+        if stale or code not in GATE_ACTIONS:
+            if f["gate"]:
+                ans.add(Fact(f"Departure gate: {f['gate']}.", src.id), src)
+            else:
+                ans.add(Fact("Schiphol has not provided a gate number.", src.id, "uncertainty"), src)
+        if f["boarding_time"] and code != "GCL":
+            ans.add(Fact(f"Expected boarding start: {hhmm(f['boarding_time'], f['scheduled'])}.", src.id), src)
+        elif asks_boarding and code not in {"BRD", "GCL"}:
+            ans.add(Fact("Schiphol has not provided a boarding start time. Check the departure screens.",
+                         src.id, "uncertainty"), src)
+        if f.get("gate_closing") and code not in {"GTD"}:
+            ans.add(Fact(f"Expected gate closing: {hhmm(f['gate_closing'], f['scheduled'])}.", src.id), src)
+    _departure_details(ans, f, src, code)
+    return "delayed" if delayed else None
 
 
 def _law_facts(ans: Answer, intent: str) -> None:
     for a in kb.articles_for(intent):
-        note = "" if a["verified"] else " (summary, check the official text)"
-        ans.add(Fact(f"{a['ref']}: {a['text']}{note}", a["source"], "right"), kb.law_source(a))
+        source = kb.law_source(a)
+        if a.get("verified") is True:
+            ans.add(Fact(f"{a['ref']}: {a['text']}", source.id, "right"), source)
+        else:
+            ans.add(Fact(f"{a['ref']}: consult the official source for this provision.", source.id, "uncertainty"), source)
 
 
 def _service_fact(ans: Answer, service_id: str) -> None:
@@ -139,8 +180,10 @@ def _service_fact(ans: Answer, service_id: str) -> None:
     if not s:
         return
     src = Source(id=f"svc-{service_id}", title=f"Schiphol: {s['name']}", url=s["url"])
-    if s["verified"]:
-        ans.add(Fact(f"{s['name']}: {s['where']}. Hours: {s['hours'] or 'unknown'}.", src.id, "info"), src)
+    if s.get("verified") is True:
+        ans.add(Fact(f"{s['name']}: {s['where']}.", src.id), src)
+        if s.get("hours"):
+            ans.add(Fact(f"Opening hours: {s['hours']}.", src.id), src)
     else:
         ans.add(Fact(f"{s['name']}: we do not have verified location and opening hours yet. "
                      "Check the official airport website or ask at an information desk.", src.id, "uncertainty"), src)
@@ -148,7 +191,8 @@ def _service_fact(ans: Answer, service_id: str) -> None:
 
 def compose(parsed: dict, spot_id: str | None = None) -> Answer:
     topics, flight = parsed["topics"], parsed.get("flight")
-    ans = Answer(headline="", data_mode=cache.freshness(flight)["mode"])
+    freshness = cache.freshness(flight)  # freshness of THIS flight's data
+    ans = Answer(headline="", data_mode=freshness["mode"])
     airport = Source(id="airport", title=kb.zones()["airport"]["name"], url=kb.zones()["airport"]["url"])
 
     if "manipulation" in topics:
@@ -157,27 +201,38 @@ def compose(parsed: dict, spot_id: str | None = None) -> Answer:
                      "contact your airline directly.", airport.id, "info"), airport)
         return ans
 
-    f = _flight_facts(ans, flight) if flight else None
-    statuses = set(f["statuses"]) if f else set()
-    if "CNX" in statuses or "cancelled" in topics:
+    disruption = _flight_facts(ans, flight, "boarding" in topics, freshness) if flight else None
+    if "reduced_mobility" in topics:
+        _service_fact(ans, "assistance")
+    if not flight and "cancelled" in topics:
+        ans.add(Fact("Enter your flight number to check the status reported by Schiphol.",
+                     airport.id, "uncertainty"), airport)
+    if disruption == "cancelled" or "cancelled" in topics:
         _law_facts(ans, "cancelled")
-    elif "DEL" in statuses or "delayed" in topics:
+    elif disruption == "delayed" or "delayed" in topics:
         _law_facts(ans, "delayed")
     elif "rights" in topics:
         _law_facts(ans, "rights")
     if "reduced_mobility" in topics:
         _law_facts(ans, "reduced_mobility")
-        _service_fact(ans, "assistance")
     if "pharmacy" in topics:
         _service_fact(ans, "pharmacy")
 
     if not ans.facts:
         ans.headline = "How can I help?"
-        ans.add(Fact("Ask me about your flight (e.g. 'KL1234'), cancellations, delays, your passenger rights, "
-                     "assistance for reduced mobility or airport services.", airport.id, "info"), airport)
+        if "boarding" in topics and not flight:
+            ans.add(Fact("Enter the flight number from your boarding pass so I can look up boarding information.",
+                         airport.id, "uncertainty"), airport)
+        else:
+            ans.add(Fact("Ask me about your flight (e.g. 'KL1234'), cancellations, delays, your passenger rights, "
+                         "assistance for reduced mobility or airport services.", airport.id), airport)
     if not ans.headline:
         ans.headline = "Here is what we know"
     where = kb.spot(spot_id)
     if where:
-        ans.add(Fact(f"You are at: {where['name']}.", airport.id, "info"), airport)
+        if where.get("verified") is True:
+            ans.add(Fact(f"You are at: {where['name']}.", airport.id), airport)
+        else:
+            ans.add(Fact(f"The selected airport spot is labeled {where['name']}. Check airport signs for your location.",
+                         airport.id, "uncertainty"), airport)
     return ans
