@@ -53,6 +53,29 @@ def test_money_request_is_refused():
     assert ans.headline == "I can only give information"
 
 
+@pytest.mark.parametrize(("message", "flight", "topics"), [
+    ("Where is gate: E18?", None, ["unknown"]),
+    ("My departure is at 14:05", None, ["unknown"]),
+    ("Is this a Boeing B737?", None, ["unknown"]),
+    ("KL1234 or ZZ9999, departing from gate E18?", "KL1234", ["flight_status"]),
+    ("ZZ9999 or kl 1234?", "KL1234", ["flight_status"]),
+    ("Which gate is kl 0645?", "KL0645", ["flight_status"]),
+    ("Flight zz 9999a", "ZZ9999A", ["flight_status"]),
+    ("Flight A3123", "A3123", ["flight_status"]),
+    ("What does EU261 say?", None, ["rights"]),
+    ("Can you translate this?", None, ["unknown"]),
+    ("Where is the transfer desk?", None, ["unknown"]),
+    ("Will the airline refund me?", None, ["rights"]),
+    ("Send me flight information for KL0645", "KL0645", ["flight_status"]),
+])
+def test_chat_resolves_flight_and_topics_from_message(monkeypatch, message, flight, topics):
+    monkeypatch.setattr(llm, "enabled", lambda: False)
+    response = TestClient(app).post("/api/chat", json={"message": message})
+
+    assert response.status_code == 200
+    assert response.json()["parsed"] == {"flight": flight, "topics": topics}
+
+
 def test_chat_shows_sourced_pharmacy_directions_and_hours():
     response = TestClient(app).post("/api/chat", json={"message": "Where is the pharmacy?", "spot": "pier-d"})
     assert response.status_code == 200

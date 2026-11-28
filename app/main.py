@@ -42,7 +42,7 @@ def status():
 
 @app.post("/api/chat")
 async def chat(body: ChatIn):
-    parsed = await intent.parse(body.message)
+    parsed = await intent.parse(body.message, exists=lambda flight: cache.get(flight) is not None)
     ans = compose(parsed, body.spot)
     out = ans.to_dict()
     out["parsed"] = parsed
