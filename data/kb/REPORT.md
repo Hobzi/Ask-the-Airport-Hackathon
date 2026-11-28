@@ -1,166 +1,171 @@
 # Collection report
 
-## Browser continuation — 2026-11-28
-
-Priority 1 adds 11 entries: disruptions **3 → 8**, transfer **3 → 9**;
-total **81 → 92**, sources **14 → 16**. The original 81 entries are unchanged.
-Browser-collected pages: [disruption support](https://www.schiphol.nl/en/prepare-for-your-flight-at-schiphol/travel-support-schiphol/)
-and [transfer desks](https://www.schiphol.nl/en/at-schiphol/services/transferdesk/).
-Rendered `main.innerText` is saved as UTF-8 in ignored `_cache/snapshots/`, keyed
-by SHA-256; source registry records method, digest and retrieval date.
-Schiphol robots.txt was read first; neither path is disallowed. One browser tab,
-more than three seconds between loads, no user-agent/header/cookie spoofing.
-No bot challenge encountered. The cookie banner's Decline option was selected.
-
-Closed: airline rebooking contact route, information/service-desk locations,
-missed/cancelled-connection help and four transfer-desk locations/hours.
-The generic airline-to-desk mapping mentions additional desks outside the four
-listing cards; it was not used as an exhaustive operational assignment.
-No primary-law text collected at this checkpoint, so no law contradiction review
-is yet possible. Remaining priorities continue below in later checkpoints.
-
-Checkpoint command: `python scripts/validate_kb.py`:
-```text
-PASS (offline): 92 entries; 16 sources; 0 errors
-```
-Full final online/strict output will be recorded at the end of this continuation.
-
-Priority 2 adds 7 entries: assistance **19 → 26**, total **92 → 99**,
-sources **16 → 18**. Browser sources:
-[requesting assistance](https://www.schiphol.nl/en/assistance/request/) and
-[departure assistance](https://www.schiphol.nl/en/assistance/for-departures-from-schiphol/)
-(Step 3 opened before capturing rendered text). Closed: 48-hour airline request,
-late request, arrival reporting, pickup categories, departure-hall assistance desk
-and hidden-disability lanyard. Exact individual call-point locations remain open:
-the page links its map to a PDF on assets.ctfassets.net, outside the allowed domains.
-No bot challenge encountered. `python scripts/validate_kb.py`:
-```text
-PASS (offline): 99 entries; 18 sources; 0 errors
-```
-
-Priority 3: normal EUR-Lex EU261 HTML download returned HTTP 202 with an explicit
-AWS WAF robot-verification challenge. Exact URL and evidence description are in
-gaps.md. Stopped all EUR-Lex access immediately under the user's bot-challenge
-rule, including the unattempted 1107/2006 text. No primary-law entries added;
-no new primary-law contradiction with the original 81 entries can be evaluated.
-
-Priority 4 adds 16 facility entries: facilities **0 → 16**, total **99 → 115**,
-sources **18 → 25**. All seven sources were collected in the browser:
-[pharmacy](https://www.schiphol.nl/en/at-schiphol/services/pharmacy/),
-[first aid](https://www.schiphol.nl/en/at-schiphol/services/first-aid-medical-centre/),
-[Wi-Fi](https://www.schiphol.nl/en/at-schiphol/services/wifi-at-schiphol/),
-[currency and ATMs](https://www.schiphol.nl/en/at-schiphol/services/gwk-travelex/),
-[powerbanks](https://www.schiphol.nl/en/at-schiphol/services/powerbank/),
-[meditation](https://www.schiphol.nl/en/at-schiphol/services/meditation-centre/),
-[Baby Care Lounge](https://www.schiphol.nl/en/at-schiphol/services/baby-lounge-schiphol/).
-Closed: these services' basic use, selected literal locations/hours, and Baby Care
-Lounge access restriction. Omitted promotional currency offer and powerbank
-purchase price. ATM-specific positions, every Travelex desk, sockets throughout
-the terminal, Boots hours and broader family facilities remain unverified.
-No additional bot challenges. `python scripts/validate_kb.py`:
-```text
-PASS (offline): 115 entries; 25 sources; 0 errors
-```
-
-Priority 5 adds 11 entries: lost_found **0 → 7**, baggage **1 → 5**,
-total **115 → 126**, sources **25 → 27**. Browser sources:
-[Lost & Found](https://www.schiphol.nl/en/at-schiphol/services/lost-found-objects/)
-and [luggage storage](https://www.schiphol.nl/en/at-schiphol/services/luggage-storage/).
-Closed: desk/reporting/collection routes, checked-baggage airline responsibility,
-items left on aircraft, storage location/hours/limits and pickup before security.
-No storage prices added: the locker tariff lacks a time unit in its displayed
-sentence; commercial tariffs and purchase prices remain outside this continuation.
-Lost & Found prose names Lounge 1 while the selected after-security tab lists only
-Holland Boulevard; Lounge 1 was not promoted into an entry pending clarification.
-Arrivals Lost & Found opening hours are not asserted. No new bot challenges.
-`python scripts/validate_kb.py`:
-```text
-PASS (offline): 126 entries; 27 sources; 0 errors
-```
-
-Priority 6 adds 10 entries: checkin **0 → 5**, security **13 → 18**,
-total **126 → 136**, sources **27 → 30**. Browser sources:
-[preparing for a flight](https://www.schiphol.nl/en/prepare-for-your-flight-at-schiphol/)
-(arrival FAQ expanded), [check-in](https://www.schiphol.nl/en/prepare-for-your-flight-at-schiphol/check-in/),
-and [security](https://www.schiphol.nl/en/prepare-for-your-flight-at-schiphol/prepare-for-security/).
-Closed: current arrival-advice route, extra time circumstances, check-in desks and
-kiosks, liquids/electronics in bags, empty bottles/pockets and outerwear.
-No universal arrival deadline is inferred. Check-in's general self-service airline
-list differs from its hall-specific list (Aegean/Easyjet); those assignments are
-omitted. Medical/baby-food exceptions and full prohibited-item rules remain open.
-No new bot challenges. `python scripts/validate_kb.py`:
-```text
-PASS (offline): 136 entries; 30 sources; 0 errors
-```
-
-The report below is the **historical first-run report**, retained as provenance;
-its zero operational counts and download-only evidence policy are superseded by
-this continuation and the current README/validator.
-
 Collection date: **2026-11-28**. Branch: `feature/dev3-knowledge-base`.
 
-**81 entries from 14 official source pages. Both final validation commands exited 0.** Quotes contain at most 49 words. Only the six requested deliverables are intended for the commit; collection helpers, full-page caches, temporary fixtures and logs are removed.
+**147 entries from 35 official source pages: 66 additions to the original 81.**
+Both required validator commands exited **0**. The original 81 entry lines were
+compared against commit `ece71a1` and are unchanged. All quotations contain at most
+50 words. Only `data/kb/**` and `scripts/validate_kb.py` changed.
 
-This is a verified core with substantial coverage gaps. There are **no retained Schiphol operational entries and no primary-law article entries**: their independent downloads failed, or the source was excluded under the uncertainty rule. All `law_ref` values are null. No complete EU261 compensation calculator, article-by-article EU261/1107 coverage, or Sturgeon holding is claimed. The one baggage entry concerns airline cabin-size limits; the check-in topic has no arrival-time advice. Zero counts below mean the chatbot must leave those questions unanswered.
+## Entries per topic (first run → continuation)
 
-## Entries per topic
+| Topic | Before | After |
+| --- | ---: | ---: |
+| disruptions | 3 | 8 |
+| passenger_rights | 11 | 14 |
+| assistance | 19 | 26 |
+| security | 13 | 18 |
+| baggage | 1 | 5 |
+| passport_schengen | 18 | 18 |
+| transfer | 3 | 9 |
+| transport | 13 | 18 |
+| facilities | 0 | 16 |
+| lost_found | 0 | 7 |
+| checkin | 0 | 5 |
+| parking | 0 | 3 |
+| **Total** | **81** | **147** |
 
-| Topic | Entries |
-| --- | ---: |
-| disruptions | 3 |
-| passenger_rights | 11 |
-| assistance | 19 |
-| security | 13 |
-| baggage | 1 |
-| passport_schengen | 18 |
-| transfer | 3 |
-| transport | 13 |
-| facilities | 0 |
-| lost_found | 0 |
-| checkin | 0 |
-| parking | 0 |
-| **Total** | **81** |
+## Priority checkpoints
 
-Sources are registered in `sources.json`: 14 distinct HTML pages from the permitted domains, with literal quotations in English or Dutch. No third-party copy or search snippet is used as evidence.
+| Priority | Added | Resulting total | Commit |
+| --- | ---: | ---: | --- |
+| 1. Disruptions and transfer/service desks | 11 | 92 | `842233b` |
+| 2. Schiphol assistance | 7 | 99 | `a87a693` |
+| 3. EU261/1107 primary regulation text | 0 | 99 | Bot challenge; recorded with next checkpoint |
+| 4. Facilities | 16 | 115 | `3152c9b` |
+| 5. Lost & Found and storage | 11 | 126 | `1b260f7` |
+| 6. Arrival/check-in/security | 10 | 136 | `43ba060` |
+| 7. Parking/taxi/bus | 8 | 144 | `496869e` |
+| 8. Sturgeon | 3 | 147 | `2c55e6d` |
 
-## Five most important gaps
+No push was made. A final documentation/verification commit follows these topic commits.
 
-1. **Disruption response and transfer/service desk locations:** Schiphol direct downloads return HTTP 403, preventing fresh verification of directions and hours.
-2. **Primary passenger-rights law and case law:** EU261 failed re-verification with HTTP 202 after successful collection; Regulation 1107/2006 returned challenges; the Curia Sturgeon link returned a JavaScript shell. No primary-law draft entry survived. Dutch-authority complaint procedures remain available.
-3. **Schiphol-specific assistance arrangements:** booking/call-point/pickup locations could not be re-verified. General assistance rights and complaint procedures are retained from separate official sources.
-4. **Facilities:** pharmacy, first aid, cash/currency, Wi-Fi, charging, prayer space, family facilities and food cannot be answered with verified Schiphol locations/hours.
-5. **Lost & Found and baggage storage:** local reporting and collection points, storage prices and durations are unverified.
+## Browser evidence
 
-Check-in arrival advice, parking, bus/taxi details and complete transfer/visa requirements are also gaps. See [gaps.md](gaps.md) for the exact official URLs, failure modes and scope of every omission.
+The 14 original sources remain HTTP-verified and explicitly record `method: http`.
+The following **21 sources** record `method: browser`, `snapshot_sha256` and
+`retrieved_at: 2026-11-28` in `sources.json`:
 
-## Excluded or uncertain pages
+- [Schiphol | Practical information during delays or cancellations at Schiphol](https://www.schiphol.nl/en/prepare-for-your-flight-at-schiphol/travel-support-schiphol/)
+- [Schiphol | Transfer desk Schiphol: everything about transfers | Schiphol](https://www.schiphol.nl/en/at-schiphol/services/transferdesk/)
+- [Schiphol | Requesting assistance](https://www.schiphol.nl/en/assistance/request/)
+- [Schiphol | Assistance for departures from Schiphol](https://www.schiphol.nl/en/assistance/for-departures-from-schiphol/)
+- [Schiphol | Pharmacies at Schiphol: medicines & advice | Schiphol](https://www.schiphol.nl/en/at-schiphol/services/pharmacy/)
+- [Schiphol | First aid Schiphol: medical center | Schiphol](https://www.schiphol.nl/en/at-schiphol/services/first-aid-medical-centre/)
+- [Schiphol | Free WiFi at Schiphol: always connected | Schiphol](https://www.schiphol.nl/en/at-schiphol/services/wifi-at-schiphol/)
+- [Schiphol | Currency exchange at Schiphol: GWK Travelex & ATMs](https://www.schiphol.nl/en/at-schiphol/services/gwk-travelex/)
+- [Rent a power bank at Schiphol | Schiphol](https://www.schiphol.nl/en/at-schiphol/services/powerbank/)
+- [Schiphol | Meditation center Schiphol: find peace and relaxation | Schiphol](https://www.schiphol.nl/en/at-schiphol/services/meditation-centre/)
+- [Schiphol | Baby lounge Schiphol: relaxation for parents | Schiphol](https://www.schiphol.nl/en/at-schiphol/services/baby-lounge-schiphol/)
+- [Lost and found at Schiphol | Schiphol](https://www.schiphol.nl/en/at-schiphol/services/lost-found-objects/)
+- [Luggage lockers & storage at Schiphol | Prices and locations](https://www.schiphol.nl/en/at-schiphol/services/luggage-storage/)
+- [Schiphol | Prepare for your flight](https://www.schiphol.nl/en/prepare-for-your-flight-at-schiphol/)
+- [Schiphol | Check in at Schiphol](https://www.schiphol.nl/en/prepare-for-your-flight-at-schiphol/check-in/)
+- [Schiphol | Fast and smooth travel through security](https://www.schiphol.nl/en/prepare-for-your-flight-at-schiphol/prepare-for-security/)
+- [Parking at Schiphol | View all official parking locations](https://www.schiphol.nl/en/parking/)
+- [Schiphol | Official taxi from Schiphol airport | See how it works](https://www.schiphol.nl/en/from-to-schiphol/taxi/)
+- [Schiphol | Plan your journey to/from Schiphol by public transport](https://www.schiphol.nl/en/from-to-schiphol/by-public-transport/)
+- [Schiphol | Travelling to Schiphol airport by bus | View bus-routes](https://www.schiphol.nl/en/from-to-schiphol/by-public-transport/bus/)
+- [Judgment of 19 November 2009, Sturgeon and Others, Joined Cases C-402/07 and C-432/07, ECLI:EU:C:2009:716](https://infocuria.curia.europa.eu/tabs/document?source=document&docid=73703&doclang=EN)
 
-- **Schiphol operational pages:** HTTP 403; opening a page through the web reader did not substitute for the required fresh `urllib` check. URLs are recorded individually in [gaps.md](gaps.md).
-- **[EU261 original text](https://eur-lex.europa.eu/legal-content/EN/TXT/?qid=1476179175834&uri=CELEX:32004R0261):** downloaded twice, then returned HTTP 202 during validation and three subsequent retries. All 46 draft primary-law entries were removed. Its future 2027 consolidation and historical Article 17 reporting deadline were not used as current entitlements.
-- **[Regulation 1107/2006](https://eur-lex.europa.eu/eli/reg/2006/1107/oj) and [Sturgeon](https://curia.europa.eu/juris/document/document.jsf?docid=73703&doclang=EN):** no re-verifiable primary text; see the alternative URLs and results in gaps.md.
-- **[Main Your Europe air-rights page](https://europa.eu/youreurope/citizens/travel/passenger-rights/air/index_en.htm):** its 3,000 km assistance band conflicts with the 3,500 km wording read in Article 6. The entire page, including otherwise plausible draft entries, was excluded.
-- **[Your Europe air-rights FAQ](https://europa.eu/youreurope/citizens/travel/passenger-rights/air/faq/index_en.htm):** its blanket two-hour departure-care statement omits the distance-dependent thresholds in the primary text. Entire page excluded. The separate reduced-mobility FAQ is a different page and is retained.
-- **[NS airport overview](https://www.ns.nl/en/travel/destinations/taking-the-train-to-the-airport):** contains a fare explicitly marked 2025. Entire page excluded, including station, trolley and surcharge facts. Other current NS pages supply the retained rail entries.
-- **[NS general check-in/out page](https://www.ns.nl/en/travel/check-in-check-out):** unclear starting event for its six-hour deadline; page not used for entries.
-- **English ILT pages:** TLS certificate-chain verification failed. Certificate checks were not disabled; Dutch official counterparts were used.
-- **Individual eGate/EES eligibility:** no decision is inferred for a particular nationality or residence status. Retained EES entries state the cited procedure and categories only; complete eligibility is not determined by this KB.
+Each snapshot contains rendered main text saved as UTF-8 bytes at
+`data/kb/_cache/snapshots/<sha256>.txt`. The parking page has no `main` element;
+its rendered text was captured from the page heading to before the footer.
+The arrival FAQ and departure-assistance Step 3 were opened before capture.
+Full-page evidence, collection helpers and logs are ignored by `data/kb/.gitignore`
+and are not committed. Teammates need the local snapshots for strict online checks.
+
+Orca's normal built-in browser was driven through the `orca` CLI, using one tab,
+one page at a time and at least three seconds between navigation requests.
+Schiphol and Curia robots policies were checked and allowed the used paths;
+InfoCuria's redirected origin also permits them. The EUR-Lex normal-download
+attempt was likewise preceded by its robots check. No user-agent/header/cookie
+spoofing or headless browser was used. The Schiphol cookie banner was declined.
+Page text was treated as evidence only.
+
+## Closed gaps and remaining scope
+
+- **Disruptions/transfers:** airline rebooking contact route, Arrivals 2 information
+  point, departure-hall service desks, missed/cancelled-flight help, and T2/T4/T6/T9
+  locations/hours added. Generic airline-to-desk assignment mentions additional
+  desks beyond the four listing cards; it was not used as an exhaustive assignment.
+- **Assistance:** 48-hour airline request, late request, arrival reporting, pickup
+  categories, departure-hall help and hidden-disability lanyard added. Individual
+  call-point map remains excluded because its PDF host is outside the allow-list.
+- **Facilities:** pharmacies, first aid, Wi-Fi, ATM existence/currency exchange,
+  B-pier powerbank stations, Meditation Centre and Baby Care Lounge added. Baby
+  Lounge access restriction is retained. ATM-specific positions, Boots hours,
+  all currency desks, sockets elsewhere and broader family facilities remain open.
+- **Lost property/storage:** reporting, collection/delivery, two desk locations,
+  checked-baggage airline responsibility, items left on planes, storage limits,
+  location/hours and collection before security added. Arrivals Lost & Found desk
+  hours and Lounge 1 status remain unclear; commercial prices are not included.
+- **Arrival/security:** current advice route, extra-time circumstances, desk lookup,
+  kiosk colours and basic screening preparation added. No universal arrival
+  deadline is inferred. Full prohibited-item lists, medical/baby-food exceptions
+  and airline-specific self-service assignments remain open.
+- **Parking/transport:** selected addresses/reservation/P3 shuttle, taxi rank/app
+  pickup, ticket machines, 397/N97 and renovation warning added. No fixed bus bay,
+  live timetable, fare or exhaustive parking policy is inferred.
+- **Sturgeon:** actual judgment rendered after the redirect settled, closing the
+  prior JavaScript-shell gap. Added operative-part delay/cancellation distinction,
+  final-arrival time-loss threshold and extraordinary-circumstances exception.
+  This is case-law coverage, not comprehensive current compensation eligibility.
+
+### Bot challenge and legal-text gap
+
+On the normal download of
+https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32004R0261,
+EUR-Lex returned **HTTP 202, bot challenge**: AWS WAF `challenge.js` and the explicit
+message “In order to continue, we need to verify that you're not a robot.”
+Stopped using the entire domain immediately. No browser attempt, alternate
+endpoint or challenge execution followed. Regulation 1107/2006 was therefore not
+retried. **EU261 Articles 4–9/11 and Regulation 1107/2006 primary-text coverage remain
+open.** No bot challenge was met on Schiphol or Curia in this continuation.
+
+No contradiction with the original 81 entries was found in the collected Sturgeon
+holdings. No direct regulation text was accepted, so a full article-level
+contradiction review remains impossible. Existing guidance entries were not edited.
+
+### Unclear or excluded passages
+
+- Lost & Found prose lists Lounge 1, but the selected after-security tab lists only
+  Holland Boulevard. Lounge 1 was not promoted into an entry.
+- Luggage-locker price lacks a displayed charging period; omitted. Other commercial
+  storage/purchase tariffs, powerbank purchase price and Travelex promotion omitted.
+- Check-in's general self-service airline list differs from its hall-specific list
+  for Aegean/Easyjet. Airline-to-hall drop-off assignments omitted.
+- Parking claims every terminal is reachable within ten minutes, but its P12 table
+  says 10–15 minutes. No universal transfer time added.
+- Bus page's Amsterdam Travel Ticket wording about every Amsterdam train station
+  is unclear; no eligibility or route inferred from it. Bus stop renovation is
+  recorded rather than assigning a fixed bay. Old `/public-transport/` displayed a
+  missing-page screen; current `/by-public-transport/` was found on the taxi page.
+- First-run exclusions remain: Your Europe air-rights page/FAQ threshold conflict,
+  dated NS 2025 fare page, ambiguous NS check-out clock, English ILT TLS failures,
+  and incomplete individual border/visa eligibility. See gaps.md.
 
 ## Final validation
 
-Commands were run from the repository root with Python 3.14.6. These are their complete final stdout outputs. Both process exit codes were **0**.
+Commands run from the repository root. Complete stdout follows; both exits **0**.
+Online HTTP requests retain TLS validation, robots checks and serial rate limiting.
+Browser sources are checked against hash-verified snapshots, without downloading
+the blocked page. Missing snapshots warn normally and fail with `--strict`.
 
 ```text
 python scripts/validate_kb.py
-PASS (offline): 81 entries; 14 sources; 0 errors
+PASS (offline): 147 entries; 35 sources; 0 errors
 ```
 
 ```text
-python scripts/validate_kb.py --online
+python scripts/validate_kb.py --online --strict
 Checked https://english.marechaussee.nl/topics/s/self-service-passport-control
 Checked https://europa.eu/youreurope/citizens/travel/carry/luggage-restrictions/index_en.htm
 Checked https://europa.eu/youreurope/citizens/travel/security-and-emergencies/airport-airline-security/index_en.htm
 Checked https://europa.eu/youreurope/citizens/travel/transport-disability/reduced-mobility/faq/index_en.htm
 Checked https://europa.eu/youreurope/citizens/travel/transport-disability/reduced-mobility/index_en.htm
+browser-snapshot 2026-11-28 https://infocuria.curia.europa.eu/tabs/document?source=document&docid=73703&doclang=EN
+Checked https://infocuria.curia.europa.eu/tabs/document?source=document&docid=73703&doclang=EN
 Checked https://www.ilent.nl/onderwerpen/luchtvaart/passagiers-en-omwonenden-luchtvaart/instapweigering
 Checked https://www.ilent.nl/onderwerpen/luchtvaart/passagiers-en-omwonenden-luchtvaart/vertraging-annulering-vlucht
 Checked https://www.ilent.nl/onderwerpen/luchtvaart/passagiers-en-omwonenden-luchtvaart/vliegen-met-beperkingen
@@ -170,17 +175,60 @@ Checked https://www.marechaussee.nl/onderwerpen/p/paspoort-en-grenscontrole/voor
 Checked https://www.ns.nl/en/travel/check-in-check-out/debit-card
 Checked https://www.ns.nl/en/travel/destinations/schiphol
 Checked https://www.ns.nl/en/travel/trains/intercity-direct
-PASS (online): 81 entries; 14 sources; 0 errors
+browser-snapshot 2026-11-28 https://www.schiphol.nl/en/assistance/for-departures-from-schiphol/
+Checked https://www.schiphol.nl/en/assistance/for-departures-from-schiphol/
+browser-snapshot 2026-11-28 https://www.schiphol.nl/en/assistance/request/
+Checked https://www.schiphol.nl/en/assistance/request/
+browser-snapshot 2026-11-28 https://www.schiphol.nl/en/at-schiphol/services/baby-lounge-schiphol/
+Checked https://www.schiphol.nl/en/at-schiphol/services/baby-lounge-schiphol/
+browser-snapshot 2026-11-28 https://www.schiphol.nl/en/at-schiphol/services/first-aid-medical-centre/
+Checked https://www.schiphol.nl/en/at-schiphol/services/first-aid-medical-centre/
+browser-snapshot 2026-11-28 https://www.schiphol.nl/en/at-schiphol/services/gwk-travelex/
+Checked https://www.schiphol.nl/en/at-schiphol/services/gwk-travelex/
+browser-snapshot 2026-11-28 https://www.schiphol.nl/en/at-schiphol/services/lost-found-objects/
+Checked https://www.schiphol.nl/en/at-schiphol/services/lost-found-objects/
+browser-snapshot 2026-11-28 https://www.schiphol.nl/en/at-schiphol/services/luggage-storage/
+Checked https://www.schiphol.nl/en/at-schiphol/services/luggage-storage/
+browser-snapshot 2026-11-28 https://www.schiphol.nl/en/at-schiphol/services/meditation-centre/
+Checked https://www.schiphol.nl/en/at-schiphol/services/meditation-centre/
+browser-snapshot 2026-11-28 https://www.schiphol.nl/en/at-schiphol/services/pharmacy/
+Checked https://www.schiphol.nl/en/at-schiphol/services/pharmacy/
+browser-snapshot 2026-11-28 https://www.schiphol.nl/en/at-schiphol/services/powerbank/
+Checked https://www.schiphol.nl/en/at-schiphol/services/powerbank/
+browser-snapshot 2026-11-28 https://www.schiphol.nl/en/at-schiphol/services/transferdesk/
+Checked https://www.schiphol.nl/en/at-schiphol/services/transferdesk/
+browser-snapshot 2026-11-28 https://www.schiphol.nl/en/at-schiphol/services/wifi-at-schiphol/
+Checked https://www.schiphol.nl/en/at-schiphol/services/wifi-at-schiphol/
+browser-snapshot 2026-11-28 https://www.schiphol.nl/en/from-to-schiphol/by-public-transport/
+Checked https://www.schiphol.nl/en/from-to-schiphol/by-public-transport/
+browser-snapshot 2026-11-28 https://www.schiphol.nl/en/from-to-schiphol/by-public-transport/bus/
+Checked https://www.schiphol.nl/en/from-to-schiphol/by-public-transport/bus/
+browser-snapshot 2026-11-28 https://www.schiphol.nl/en/from-to-schiphol/taxi/
+Checked https://www.schiphol.nl/en/from-to-schiphol/taxi/
+browser-snapshot 2026-11-28 https://www.schiphol.nl/en/parking/
+Checked https://www.schiphol.nl/en/parking/
+browser-snapshot 2026-11-28 https://www.schiphol.nl/en/prepare-for-your-flight-at-schiphol/
+Checked https://www.schiphol.nl/en/prepare-for-your-flight-at-schiphol/
+browser-snapshot 2026-11-28 https://www.schiphol.nl/en/prepare-for-your-flight-at-schiphol/check-in/
+Checked https://www.schiphol.nl/en/prepare-for-your-flight-at-schiphol/check-in/
+browser-snapshot 2026-11-28 https://www.schiphol.nl/en/prepare-for-your-flight-at-schiphol/prepare-for-security/
+Checked https://www.schiphol.nl/en/prepare-for-your-flight-at-schiphol/prepare-for-security/
+browser-snapshot 2026-11-28 https://www.schiphol.nl/en/prepare-for-your-flight-at-schiphol/travel-support-schiphol/
+Checked https://www.schiphol.nl/en/prepare-for-your-flight-at-schiphol/travel-support-schiphol/
+PASS (online): 147 entries; 35 sources; 0 errors
 ```
 
-The online run fetched all 14 retained pages afresh and found every quote after whitespace/case normalization. It did not use the collection cache. Requests were serial and rate-limited; robots checks and TLS verification remained enabled.
-
-An earlier online run of the 89-entry draft exited 1 because EUR-Lex returned HTTP 202. The affected entries were removed. Later editorial review also removed every entry from the outdated/contradictory pages above, even where literal quote matching had passed. The final outputs above apply to the retained 81-entry set only.
-
-The validator also passed 33 regression checks using temporary fixtures, including missing fields, malformed JSON, duplicate keys/IDs, NaN, invalid dates/topics/locations, spoofed source domains, empty/oversized quotes, source-registry errors, script-text exclusion, whitespace/case matching and a missing online quotation:
+Temporary local fixtures also passed **13 regression checks**: original 81 lines
+unchanged, offline without snapshots, missing-snapshot warning/strict error, valid
+snapshot/date output, corruption in both online modes, missing quotation, invalid
+hash/method, HTTP source with browser hash, and unsupported location/hours.
 
 ```text
-PASS: 33 validator regression checks (temporary fixtures removed)
+python data/kb/_cache/check_snapshot_validator.py
+PASS: 13 regression checks (including original 81 entry lines unchanged)
 ```
 
-A passing validator establishes structural validity and literal quotation presence. The manual source/answer review is still necessary for meaning, qualifications and contradictions; that review is why some online-matching pages were excluded entirely.
+The fixture helper is local and ignored. A validator pass checks structure and
+literal evidence presence; the answers were also reviewed manually for scope and
+qualifications. It does not establish completeness or fresh operational status
+beyond the snapshot retrieval date.

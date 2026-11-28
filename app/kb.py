@@ -22,6 +22,32 @@ QUESTION_ALIASES = {
     "transport-train-ticket-purchase-005": (
         "Where can I buy a train ticket at Schiphol?", "Где купить билет на поезд в Схипхоле?",
     ),
+    "parking-schiphol-p1-address-001": (
+        "Where is P1 parking?", "What is the address of Schiphol P1 parking?", "Где находится парковка P1?",
+    ),
+    "parking-schiphol-p6-reservation-001": (
+        "Do I need to book P6 Valet parking?", "Нужно ли бронировать парковку P6 Valet?",
+    ),
+    "parking-schiphol-p3-shuttle-001": (
+        "How often does the P3 Long Term Sheltered shuttle run?", "Есть ли шаттл с крытой парковки P3?",
+    ),
+    "transport-schiphol-taxi-rank-001": (
+        "Where can I get a taxi at Schiphol?", "Where is the taxi rank?", "Где стоянка такси в Схипхоле?",
+    ),
+    "transport-schiphol-taxi-app-pickup-001": (
+        "Where do I pick up my Uber at Schiphol?", "Where is the Bolt pickup point?",
+        "Где сесть в Uber в Схипхоле?", "Где посадка в Bolt?",
+    ),
+    "transport-schiphol-ticket-machines-001": (
+        "Where are the public transport ticket machines?", "Где автоматы по продаже билетов на транспорт?",
+    ),
+    "transport-schiphol-amsterdam-bus-001": (
+        "Which bus goes from Schiphol to Amsterdam?", "Is there a night bus from Schiphol to Amsterdam?",
+        "Какой автобус едет из Схипхола в Амстердам?", "Есть ли ночной автобус из Схипхола в Амстердам?",
+    ),
+    "passenger_rights-sturgeon-arrival-threshold-001": (
+        "How is the 3-hour delay measured under Sturgeon?",
+    ),
     "security-schiphol-empty-drinking-bottle-001": (
         "Can I take an empty water bottle through security?", "Можно ли пронести пустую бутылку через досмотр?",
     ),

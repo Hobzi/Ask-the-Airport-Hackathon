@@ -29,6 +29,8 @@ With the app running in snapshot mode, try these questions in the browser.
 | Where can I store my luggage? | The location of Baggage Storage at Arrivals, with a Schiphol source. |
 | Can I take an empty water bottle through security? | Schiphol's guidance on empty drinking bottles, with its source. |
 | Where can I buy a train ticket at Schiphol? | Ticket purchase options from NS. |
+| Which bus goes from Schiphol to Amsterdam? | Daytime and night bus routes, with a Schiphol source. |
+| Where do I pick up my Uber at Schiphol? | Directions to the designated app pick-up point. |
 
 ## How it works
 ```
