@@ -1,15 +1,16 @@
 """Schiphol Public Flight API v4 client with a per-flight cache.
 
 How it works:
-- The client id and secret are exchanged for a 30-minute OAuth token. The
-  token is cached and renewed 60 s before it expires, or once after a 401.
-- A passenger asks about a flight, so cache.ensure(number) runs: fresh data
-  in the cache is used as is, otherwise one request
+- The client id and secret are exchanged for a 30-minute OAuth token.
+  The token is cached and renewed 60 s before it expires, or once
+  after a 401.
+- A passenger asks about a flight, so cache.ensure(number) runs:
+  fresh data in the cache is used as is, otherwise one request
   `GET /flights?flightName=...` fills the cache.
 - How long data stays fresh depends on how close the flight is
   (see ttl_seconds()).
-- Without credentials the app serves data/flights_snapshot.json, which is
-  synthetic and labelled as such in the UI.
+- Without credentials the app serves data/flights_snapshot.json,
+  which is synthetic and labelled as such in the UI.
 """
 
 import asyncio
@@ -93,7 +94,8 @@ class Flight:
 
     Attributes:
         flight: Flight number of this record, e.g. "KL1234".
-        main_flight: Number of the operating flight (differs for codeshares).
+        main_flight: Number of the operating flight (differs for
+            codeshares).
         codeshares: Other numbers the same flight is sold under.
         direction: "D" for departures, "A" for arrivals.
         statuses: CISS status codes, possibly several at once.
@@ -105,7 +107,8 @@ class Flight:
         terminal: Terminal number, if known.
         route: IATA codes of the destinations (departures) or origins.
         schengen: "schengen", "eu_non_schengen", "non_eu" or None.
-        visa: Whether the airport marks the destination as needing a visa.
+        visa: Whether the airport says the destination may need a
+            visa.
         boarding_time: Expected start of boarding.
         gate_open: Expected time the gate opens.
         gate_closing: Expected time the gate closes.
@@ -144,7 +147,7 @@ class Flight:
 
     @property
     def delay_minutes(self) -> int | None:
-        """Minutes between scheduled and expected time, if both are known."""
+        """Minutes from scheduled to expected time, if both known."""
         if self.scheduled and self.estimated:
             return int((self.estimated - self.scheduled).total_seconds() // 60)
         return None
@@ -167,7 +170,7 @@ def ordered_statuses(codes: list[str], direction: str) -> tuple[list[str], list[
 
 
 def primary_status(codes: list[str], direction: str) -> tuple[str | None, list[str]]:
-    """Returns the most important known status code and the unknown codes."""
+    """Returns the main known status code and the unknown codes."""
     ordered, unknown = ordered_statuses(codes, direction)
     return (ordered[0] if ordered else None), unknown
 
@@ -178,7 +181,7 @@ def normalize_flight_no(raw: str | None) -> str:
 
 
 def parse_time(value: str | None) -> datetime | None:
-    """Parses an ISO 8601 time from the API; returns None if absent or invalid."""
+    """Parses an ISO 8601 time; returns None if absent or invalid."""
     if not value:
         return None
     try:
@@ -193,7 +196,7 @@ def _nested_list(record: dict, key: str) -> list:
 
 
 def _checkin(record: dict) -> CheckIn | None:
-    """Summarises checkinAllocations: rows, desk range and opening hours."""
+    """Summarises checkinAllocations: rows, desks, opening hours."""
     rows: list[str] = []
     desks: list[int] = []
     starts: list[datetime] = []
@@ -218,7 +221,7 @@ def _checkin(record: dict) -> CheckIn | None:
 
 
 def normalize(record: dict) -> Flight:
-    """Converts one flight record of the API (or the snapshot) to a Flight."""
+    """Converts one API (or snapshot) flight record to a Flight."""
     state = record.get("publicFlightState") or {}
     route = record.get("route") or {}
     departure = record.get("flightDirection", "D") == "D"
@@ -251,7 +254,7 @@ def normalize(record: dict) -> Flight:
 
 
 def ttl_seconds(flight: Flight | None, now: datetime) -> int:
-    """Returns how long cached data for a flight stays fresh, in seconds.
+    """Returns how long cached flight data stays fresh, in seconds.
 
     The bands are documented in docs/flight-api-branch.md: more than 3 h
     to departure 10 min, 1 to 3 h 2 min, less than 1 h 30 s, final
@@ -285,7 +288,7 @@ class ApiError(Exception):
 
 
 class TokenProvider:
-    """OAuth2 client-credentials token, cached and renewed before it expires."""
+    """OAuth2 client-credentials token, renewed before it expires."""
 
     def __init__(self, client: httpx.AsyncClient) -> None:
         self.client = client
@@ -294,7 +297,7 @@ class TokenProvider:
         self._lock = asyncio.Lock()
 
     async def get(self) -> str:
-        """Returns a valid access token, requesting a new one when needed.
+        """Returns a valid access token, requesting one if needed.
 
         Raises:
             ApiError: The token endpoint refused the credentials.
@@ -333,12 +336,12 @@ class _Entry:
 
 
 class FlightCache:
-    """Flight data for the chat: live from the API, or a synthetic snapshot.
+    """Flight data: live from the API, or a synthetic snapshot.
 
     Attributes:
         mode: "live", "snapshot" or "none".
         last_error: Last API or network error, None after a success.
-        api_calls: Number of requests sent to /flights (for /api/status).
+        api_calls: Requests sent to /flights (shown by /api/status).
     """
 
     def __init__(self) -> None:
@@ -354,7 +357,7 @@ class FlightCache:
     # ---------- lifecycle ----------
 
     def start(self, client: httpx.AsyncClient | None = None) -> None:
-        """Switches to live mode. Tests pass a client with a fake transport."""
+        """Switches to live mode; tests pass a fake-transport client."""
         self._client = client or httpx.AsyncClient(timeout=httpx.Timeout(10.0, connect=5.0))
         self._tokens = TokenProvider(self._client)
         self.mode = "live"
@@ -394,9 +397,9 @@ class FlightCache:
         """Describes how fresh the data is, overall or for one flight.
 
         Returns:
-            A dict with "mode", "fetched_at" (ISO or None), "age_seconds"
-            and "last_error". "mode" is "stale" for live data older than
-            config.STALE_AFTER_SECONDS.
+            A dict with "mode", "fetched_at" (ISO or None),
+            "age_seconds" and "last_error". "mode" is "stale" for
+            live data older than config.STALE_AFTER_SECONDS.
         """
         if self.mode == "snapshot":
             fetched = self._snapshot_at
@@ -417,8 +420,9 @@ class FlightCache:
     async def ensure(self, flight_no: str) -> Flight | None:
         """Makes sure the cache has fresh data for a flight.
 
-        Sends at most one API request. On network trouble the old data is
-        kept (the freshness badge shows its age) and last_error is set.
+        Sends at most one API request. On network trouble the old
+        data is kept (the freshness badge shows its age) and
+        last_error is set.
 
         Returns:
             The flight, or None if the API does not know the number.
@@ -439,7 +443,7 @@ class FlightCache:
                 return entry.flight if entry else None
             flights = []  # The API says "no such flight": not an outage.
         except (httpx.HTTPError, ValueError, KeyError) as error:
-            # Network trouble or a malformed answer: keep serving the old data.
+            # Network trouble or a malformed answer: keep the old data.
             self.last_error = f"{type(error).__name__}: {error}"
             return entry.flight if entry else None
         self.last_error = None
@@ -497,10 +501,10 @@ class FlightCache:
 
 
 def _closest(flights: list[Flight], now: datetime) -> Flight:
-    """Picks the record closest to now (a number can fly on several days)."""
+    """Picks the record closest to now (a number flies on many days)."""
     return min(flights, key=lambda flight: abs((flight.scheduled or now) - now))
 
 
-# The app shares one cache: flight data is the same for every passenger, and
-# FastAPI handlers reach it through this module.
+# The app shares one cache: flight data is the same for every
+# passenger, and FastAPI handlers reach it through this module.
 cache = FlightCache()

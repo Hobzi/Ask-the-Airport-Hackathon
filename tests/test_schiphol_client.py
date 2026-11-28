@@ -28,7 +28,7 @@ def fixture_flight(name):
 
 
 class FakeSchiphol:
-    """Token endpoint and /flights. `script`: status codes to answer first."""
+    """Fake token endpoint and /flights, answering `script` first."""
 
     def __init__(self, flights=None, script=None):
         self.flights = flights if flights is not None else FIXTURE

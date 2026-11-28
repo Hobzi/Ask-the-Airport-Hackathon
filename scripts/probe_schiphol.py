@@ -1,10 +1,11 @@
-"""One test request to the Schiphol Public Flight API v4: shows what the real response looks like.
+"""Sends one request to the Schiphol Flight API v4 and shows the answer.
 
 Usage:
   python scripts/probe_schiphol.py            # first page of departures
   python scripts/probe_schiphol.py KL1001     # one flight by number
-Uses the same OAuth token code as the app, prints status and fields (never the keys)
-and saves the raw JSON to data/cache/schiphol_sample.json.
+Uses the same OAuth token code as the app, prints the status and the
+fields (never the keys) and saves the raw JSON to
+data/cache/schiphol_sample.json.
 """
 
 import asyncio
@@ -22,6 +23,7 @@ OUT = config.DATA / "cache" / "schiphol_sample.json"
 
 
 async def main() -> None:
+    """Gets a token, sends one request and saves the answer."""
     if not config.schiphol_configured():
         sys.exit("Set SCHIPHOL_CLIENT_ID and SCHIPHOL_CLIENT_SECRET in .env")
     params = (
@@ -36,7 +38,7 @@ async def main() -> None:
             headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
         )
     print(f"GET /flights {params} -> HTTP {r.status_code}")
-    if r.status_code != 200:
+    if r.status_code != httpx.codes.OK:
         sys.exit("body: " + r.text[:300])
     data = r.json()
     OUT.parent.mkdir(parents=True, exist_ok=True)

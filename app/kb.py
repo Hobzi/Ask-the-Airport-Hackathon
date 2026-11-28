@@ -1,4 +1,4 @@
-"""Static knowledge: passenger rights, airport services and the knowledge base.
+"""Static knowledge: passenger rights, services and the knowledge base.
 
 Knowledge base entries (data/kb/entries.jsonl) hold sourced answers with
 example questions. A passenger question is matched to an entry in two
@@ -29,14 +29,107 @@ _WORD = re.compile(r"[^\W_]+(?:'[^\W_]+)?")
 _COURTESY = frozenset({"please", "thanks", "пожалуйста", "спасибо"})
 # Words that carry no meaning for matching.
 _STOPWORDS = frozenset(
-    ["a", "an", "the", "i", "my", "me", "you", "your", "we", "our", "us", "it", "this", "that", "there", "here", "is", "are", "was", "be", "am", "do", "does", "did", "can", "could", "should", "must", "will", "would", "have", "has", "had", "need", "get", "go", "take", "bring", "find", "how", "what", "where", "when", "which", "who", "why", "any", "some", "much", "many", "at", "in", "of", "on", "to", "for", "and", "or", "by", "from", "through", "via", "if", "so", "just", "also", "now", "schiphol", "airport"]
+    [
+        "a",
+        "an",
+        "the",
+        "i",
+        "my",
+        "me",
+        "you",
+        "your",
+        "we",
+        "our",
+        "us",
+        "it",
+        "this",
+        "that",
+        "there",
+        "here",
+        "is",
+        "are",
+        "was",
+        "be",
+        "am",
+        "do",
+        "does",
+        "did",
+        "can",
+        "could",
+        "should",
+        "must",
+        "will",
+        "would",
+        "have",
+        "has",
+        "had",
+        "need",
+        "get",
+        "go",
+        "take",
+        "bring",
+        "find",
+        "how",
+        "what",
+        "where",
+        "when",
+        "which",
+        "who",
+        "why",
+        "any",
+        "some",
+        "much",
+        "many",
+        "at",
+        "in",
+        "of",
+        "on",
+        "to",
+        "for",
+        "and",
+        "or",
+        "by",
+        "from",
+        "through",
+        "via",
+        "if",
+        "so",
+        "just",
+        "also",
+        "now",
+        "schiphol",
+        "airport",
+    ]
 )
-# Words that change the meaning of a question; a match must contain them too.
+# Words that change a question's meaning; a match must contain them.
 _QUALIFIERS = frozenset(
-    ["after", "before", "cabin", "checked", "empty", "full", "hold", "inside", "large", "larger", "less", "more", "never", "no", "non", "not", "only", "outside", "smaller", "under", "with", "without"]
+    [
+        "after",
+        "before",
+        "cabin",
+        "checked",
+        "empty",
+        "full",
+        "hold",
+        "inside",
+        "large",
+        "larger",
+        "less",
+        "more",
+        "never",
+        "no",
+        "non",
+        "not",
+        "only",
+        "outside",
+        "smaller",
+        "under",
+        "with",
+        "without",
+    ]
 )
-# Topics that may be matched by score. Rights, entry requirements and similar
-# rules need an exact example question.
+# Topics that may be matched by score. Rights, entry requirements
+# and similar rules need an exact example question.
 SCORED_TOPICS = frozenset(
     {
         "baggage",
@@ -51,7 +144,8 @@ SCORED_TOPICS = frozenset(
 )
 MIN_COVERAGE = 0.75  # Share of the question's word weight an entry must cover.
 MIN_MARGIN = 0.15  # Lead the best entry needs over the second best.
-MAX_SINGLE_WORD_ENTRIES = 3  # A one-word question must point to at most this many entries.
+MAX_SINGLE_WORD_ENTRIES = 3  # A one-word question may match up to 3.
+MAX_RESULTS = 2  # Entries shown together when they fit equally well.
 _STEM_SUFFIXES = (("ies", "y"), ("ing", ""), ("es", ""), ("s", ""))
 _MIN_STEM = 3
 
@@ -65,13 +159,13 @@ def _read_json(name: str) -> dict:
 
 @cache
 def laws() -> dict:
-    """Returns data/laws.json: summaries of EU261 and Regulation 1107/2006."""
+    """Returns data/laws.json: EU261 and Regulation 1107/2006."""
     return _read_json("laws.json")
 
 
 @cache
 def zones() -> dict:
-    """Returns data/zones.json: the airport, QR spots and airport services."""
+    """Returns data/zones.json: the airport, QR spots, services."""
     return _read_json("zones.json")
 
 
@@ -96,14 +190,14 @@ def _articles_by_id() -> dict[str, dict]:
 
 
 def _words(text: str) -> tuple[str, ...]:
-    """Splits a question into lower-case words without courtesy words."""
+    """Splits a question into lower-case words, minus courtesies."""
     text = re.sub(r"\bwi[\s-]+fi\b", "wifi", text.casefold().replace("’", "'"))
     text = re.sub(r"\bcheck[\s-]+in\b", "checkin", text)
     return tuple(word for word in _WORD.findall(text) if word not in _COURTESY)
 
 
 def _stem(word: str) -> str:
-    """Strips a common English ending, so "buses" and "bus" compare equal."""
+    """Strips an English ending, so "buses" and "bus" compare equal."""
     for suffix, replacement in _STEM_SUFFIXES:
         if word.endswith(suffix) and len(word) - len(suffix) >= _MIN_STEM:
             return word[: -len(suffix)] + replacement
@@ -116,7 +210,7 @@ def _content(words: tuple[str, ...]) -> frozenset[str]:
 
 
 def _qualifiers(words: tuple[str, ...]) -> frozenset[str]:
-    """Returns words that change the meaning: negations, sizes, numbers."""
+    """Returns meaning-changing words: negations, sizes, numbers."""
     return frozenset(
         word
         for word in words
@@ -143,7 +237,7 @@ def _exact_index() -> dict[tuple[str, ...], frozenset[str]]:
 
 @cache
 def _scored_index() -> tuple[dict[str, frozenset[str]], dict[str, frozenset[str]], Counter]:
-    """Returns (stems per entry, qualifiers per entry, entries per stem)."""
+    """Returns stems and qualifiers per entry, entries per stem."""
     stems: dict[str, frozenset[str]] = {}
     qualifiers: dict[str, frozenset[str]] = {}
     for entry_id, entry in _entries_by_id().items():
@@ -168,9 +262,9 @@ def match_guidance(message: str, *, scored: bool = True) -> tuple[str, ...]:
             The caller disables it when the rules already found a topic.
 
     Returns:
-        One entry id; two ids of the same topic when both fit equally
-        well (e.g. the taxi rank and the ride-hailing pickup point); or an
-        empty tuple when no entry answers the question clearly.
+        One entry id; two ids of the same topic when both fit
+        equally well (e.g. the taxi rank and the ride-hailing pickup
+        point); or an empty tuple when no entry answers clearly.
     """
     words = _words(message)
     ids = _exact_index().get(words)
@@ -203,7 +297,7 @@ def _scored_match(words: tuple[str, ...]) -> tuple[str, ...]:
     if len(close) == 1:
         return (best,)
     topics = {_entries_by_id()[entry_id]["topic"] for entry_id in close}
-    if len(close) == 2 and len(topics) == 1:  # noqa: PLR2004 - "one or two" is the rule.
+    if len(close) == MAX_RESULTS and len(topics) == 1:
         return tuple(close)
     return ()  # Several entries or topics fit equally well: do not guess.
 
@@ -222,11 +316,12 @@ def guidance(entry_id: str) -> tuple[str, Source]:
 
 
 def guidance_plan(topic: str) -> dict | None:
-    """Returns which entries to show for a recognised topic, if configured.
+    """Returns the entries to show for a recognised topic, if any.
 
     Returns:
-        A dict with "entries" (a list of {"entry", optional "condition"})
-        and an optional "headline", or None for topics without a plan.
+        A dict with "entries" (a list of {"entry", optional
+        "condition"}) and an optional "headline", or None for topics
+        without a plan.
     """
     return _guidance_config()["topics"].get(topic)
 
@@ -237,7 +332,7 @@ def entry_ids() -> frozenset[str]:
 
 
 def articles_for(intent: str) -> list[dict]:
-    """Returns the law articles to show for an intent, e.g. "cancelled"."""
+    """Returns the law articles for an intent, e.g. "cancelled"."""
     return [_articles_by_id()[i] for i in laws()["intent_articles"].get(intent, [])]
 
 
@@ -248,7 +343,7 @@ def law_source(article: dict) -> Source:
 
 
 def service(service_id: str) -> dict | None:
-    """Returns an airport service from data/zones.json, e.g. "pharmacy"."""
+    """Returns an airport service, e.g. "pharmacy"."""
     return next((s for s in zones()["services"] if s["id"] == service_id), None)
 
 

@@ -1,4 +1,4 @@
-"""FastAPI app: the chat page, the chat endpoint and a status endpoint."""
+"""FastAPI app: chat page, chat endpoint and status endpoint."""
 
 import re
 from collections.abc import AsyncIterator
@@ -21,7 +21,7 @@ FLIGHT_TOPICS = frozenset(
     {"flight_status", "boarding", "cancelled", "delayed", "rights", "reduced_mobility"}
 )
 LOST_PROPERTY_TOPICS = frozenset({"lost_found", "missing_checked_baggage"})
-# Words that tie a question to the passenger's flight ("Where do I go?").
+# Words that tie a question to the passenger's flight.
 FLIGHT_WORDS = re.compile(
     r"(?<!\w)(?:gate|board|check.?in|terminal|depart|(?:my|the|our) flight|where do i go|"
     r"рейс|гейт|выход|посадк|регистрац|вылет|куда (?:мне )?идти|політ|виліт|odlet)",
@@ -31,7 +31,7 @@ FLIGHT_WORDS = re.compile(
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    """Uses live flight data when keys are set, else the demo snapshot."""
+    """Uses live flight data if keys are set, else the snapshot."""
     if config.schiphol_configured():
         cache.start()
     else:
@@ -50,7 +50,7 @@ class ChatIn(BaseModel):
     Attributes:
         message: The question.
         spot: The QR spot the passenger scanned, if any.
-        lang: The passenger's language, e.g. "uk"; None or "en" for English.
+        lang: The passenger's language, e.g. "uk"; None for English.
         flight: The passenger's flight as remembered by the browser
             (localStorage). The server stores nothing about passengers.
     """
@@ -62,7 +62,7 @@ class ChatIn(BaseModel):
 
 
 async def _flight_from_message(message: str) -> str | None:
-    """Returns a flight typed loosely ("kl 1234") if the API knows it."""
+    """Returns a loosely typed flight ("kl 1234") the API knows."""
     for code, strict in intent.flight_candidates(message)[:LOOSE_FLIGHT_CANDIDATES]:
         if not strict and await cache.ensure(code):
             return code
@@ -70,7 +70,7 @@ async def _flight_from_message(message: str) -> str | None:
 
 
 def _means_remembered_flight(parsed: Intent, message: str) -> bool:
-    """Whether a question without a flight number is about the passenger's flight."""
+    """Whether the question means the remembered flight."""
     topics = set(parsed.topics)
     if topics & FLIGHT_TOPICS:
         return True
@@ -103,7 +103,7 @@ async def resolve_flight(body: ChatIn, parsed: Intent) -> bool:
 
 
 async def _translate(out: dict, ans: Answer, lang: str | None) -> None:
-    """Replaces the English text with a translation the validator accepts.
+    """Replaces the English text with a validated translation.
 
     When there is no LLM, or the translation changes any number, code or
     link, the verified English text stays.
@@ -128,7 +128,7 @@ def index() -> FileResponse:
 
 @app.get("/api/status")
 def status() -> dict:
-    """Reports the flight data mode, API usage and whether an LLM is set."""
+    """Reports the flight data mode, API usage and LLM availability."""
     return {"flights": cache.freshness(), "api_calls": cache.api_calls, "llm": llm.enabled()}
 
 
@@ -140,7 +140,8 @@ async def chat(body: ChatIn) -> dict:
     ans = compose(parsed, body.spot)
     out = ans.to_dict()
     out["parsed"] = parsed.to_dict()
-    # The browser stores the flight and sends it back; only real flights are remembered.
+    # The browser stores the flight and sends it back; only real
+    # flights are remembered.
     found = parsed.flight is not None and cache.get(parsed.flight) is not None
     out["flight"] = parsed.flight if found else None
     out["flight_from_memory"] = from_memory and found

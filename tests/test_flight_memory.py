@@ -1,4 +1,4 @@
-"""The browser remembers the passenger's flight; the server decides when to use it."""
+"""The browser remembers the flight; the server decides on its use."""
 
 
 def test_flight_from_question_is_returned_for_the_browser_to_remember(ask):

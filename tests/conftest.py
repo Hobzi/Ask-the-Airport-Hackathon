@@ -1,4 +1,4 @@
-"""Shared fixtures: every test runs offline on the synthetic flight snapshot."""
+"""Shared fixtures: every test runs offline on the flight snapshot."""
 
 import pytest
 from fastapi.testclient import TestClient
@@ -10,7 +10,7 @@ from app.schiphol import cache
 
 @pytest.fixture(autouse=True)
 def snapshot_flights(monkeypatch):
-    """Uses the synthetic snapshot even if .env holds real Schiphol keys."""
+    """Uses the snapshot even if .env holds real Schiphol keys."""
     monkeypatch.setattr(config, "schiphol_configured", lambda: False)
     cache.load_snapshot()
 

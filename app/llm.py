@@ -1,8 +1,9 @@
 """Thin client for an OpenAI-compatible LLM endpoint (Perun).
 
-The LLM only classifies questions and translates verified text; it never
-writes facts. Requests use temperature 0. When the endpoint is not set or
-fails, callers get None and fall back to deterministic behaviour.
+The LLM only classifies questions and translates verified text; it
+never writes facts. Requests use temperature 0. When the endpoint is
+not set or fails, callers get None and fall back to deterministic
+behaviour.
 """
 
 import json
@@ -28,7 +29,7 @@ def enabled() -> bool:
 
 
 async def _complete(system: str, user: str, json_mode: bool = False) -> str | None:
-    """Sends one chat completion request; returns the reply text or None."""
+    """Sends one chat completion request; returns the text or None."""
     payload: dict = {
         "model": config.LLM_MODEL,
         "temperature": 0,
@@ -44,13 +45,13 @@ async def _complete(system: str, user: str, json_mode: bool = False) -> str | No
             response.raise_for_status()
             return response.json()["choices"][0]["message"]["content"]
     except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as error:
-        # The chat must keep working without the LLM; record why it was skipped.
+        # The chat works without the LLM; record why it was skipped.
         logger.warning("LLM request failed (%s): %s", type(error).__name__, error)
         return None
 
 
 async def chat_json(system: str, user: str) -> dict | None:
-    """Asks for a JSON object; returns None unless the reply is a JSON object."""
+    """Asks for a JSON object; returns None if the reply is not one."""
     reply = await _complete(system, user, json_mode=True)
     if not isinstance(reply, str):
         return None

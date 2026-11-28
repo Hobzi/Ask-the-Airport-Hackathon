@@ -9,7 +9,8 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 load_dotenv(ROOT / ".env")
 
-# Schiphol developer portal (2026): OAuth2 client credentials -> 30-minute bearer token.
+# Schiphol developer portal (2026): OAuth2 client credentials are
+# exchanged for a 30-minute bearer token.
 # SCHIPHOL_APP_ID / SCHIPHOL_APP_KEY are the old names, still accepted.
 SCHIPHOL_CLIENT_ID = os.getenv("SCHIPHOL_CLIENT_ID") or os.getenv("SCHIPHOL_APP_ID", "")
 SCHIPHOL_CLIENT_SECRET = os.getenv("SCHIPHOL_CLIENT_SECRET") or os.getenv("SCHIPHOL_APP_KEY", "")
@@ -27,8 +28,10 @@ STALE_AFTER_SECONDS = 10 * 60
 
 
 def schiphol_configured() -> bool:
+    """Whether Schiphol API keys are set."""
     return bool(SCHIPHOL_CLIENT_ID and SCHIPHOL_CLIENT_SECRET)
 
 
 def llm_configured() -> bool:
+    """Whether an LLM endpoint is set."""
     return bool(LLM_BASE_URL and LLM_MODEL)

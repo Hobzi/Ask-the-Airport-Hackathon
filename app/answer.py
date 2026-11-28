@@ -1,8 +1,8 @@
 """Builds the passenger answer from facts only.
 
-No LLM here: the same data always gives the same answer. Every line comes
-from a source: the Schiphol flight data, a law article, an airport service
-or a knowledge base entry.
+No LLM here: the same data always gives the same answer. Every line
+comes from a source: the Schiphol flight data, a law article, an
+airport service or a knowledge base entry.
 """
 
 import enum
@@ -36,7 +36,7 @@ ACTIONS = {
     "ARR": "All bags have been delivered (belt {belts}).",
     "LND": "The flight has landed.",
 }
-# Statuses whose action needs a value Schiphol may not have published yet.
+# Statuses whose action needs a value Schiphol may not publish yet.
 MISSING_ACTION_VALUE = {
     "GCL": ("gate", "The gate is closing. Check the departure screens for the gate number."),
     "BRD": ("gate", "Boarding has started. Check the departure screens for the gate number."),
@@ -70,7 +70,7 @@ class Disruption(enum.Enum):
 
 
 def hhmm(when: datetime | None, ref: datetime | None = None) -> str:
-    """Formats a time as "14:05", adding the date when it differs from ref."""
+    """Formats a time as "14:05", plus the date if not ref's day."""
     if when is None:
         return "unknown"
     text = when.strftime("%H:%M")
@@ -86,7 +86,7 @@ def fmt_minutes(minutes: int) -> str:
 
 
 def join_condition(condition: str, text: str) -> str:
-    """Puts a condition before an answer: "If ..., come to the desk."
+    """Puts a condition before an answer: "If X, come to the desk".
 
     The answer's first letter is lowered unless the first word is an
     acronym or a proper noun such as "Schiphol".
@@ -138,7 +138,7 @@ def _status_action(ans: Answer, flight: Flight, src: Source, code: str) -> None:
 def _status_facts(
     ans: Answer, flight: Flight, src: Source, code: str | None, unknown: list[str], stale: bool
 ) -> None:
-    """Adds the headline, the status, the schedule and what to do now."""
+    """Adds the headline, status, schedule and what to do now."""
     names = DEPARTURE_STATUSES if flight.is_departure else ARRIVAL_STATUSES
     route = ", ".join(flight.route)
     ans.headline = f"Flight {flight.flight}" + (f" ({route})" if route else "")
@@ -202,7 +202,7 @@ def _delay_facts(ans: Answer, flight: Flight, src: Source, code: str | None) -> 
 def _departure_times(
     ans: Answer, flight: Flight, src: Source, code: str | None, stale: bool, asks_boarding: bool
 ) -> bool:
-    """Adds delay, gate and boarding times. Returns whether it is delayed."""
+    """Adds delay, gate and boarding times; returns True if delayed."""
     delayed = code == "TOM" or "DEL" in flight.statuses
     if code in BOARDING_ENDED:
         return delayed
@@ -227,7 +227,7 @@ def _departure_times(
 
 
 def _departure_details(ans: Answer, flight: Flight, src: Source, code: str | None) -> None:
-    """Adds where to go before the gate: check-in, security, passport control."""
+    """Adds check-in, security and passport control before the gate."""
     if code in FINAL_STATUSES:
         return
     if checkin := flight.checkin:
@@ -265,7 +265,7 @@ def _departure_details(ans: Answer, flight: Flight, src: Source, code: str | Non
 def _flight_facts(
     ans: Answer, flight_no: str, asks_boarding: bool, freshness: dict
 ) -> Disruption | None:
-    """Adds everything about a flight. Returns the disruption, if any."""
+    """Adds all facts about a flight; returns the disruption, if any."""
     src = flight_source(freshness)
     stale = ans.data_mode == "stale"
     if stale:
@@ -338,7 +338,7 @@ def _guidance_facts(ans: Answer, topic: str) -> None:
 def _disruption_facts(
     ans: Answer, intent: Intent, disruption: Disruption | None, airport: Source
 ) -> None:
-    """Adds help first (assistance, rebooking), then the passenger's rights."""
+    """Adds help first (assistance, rebooking), then the rights."""
     topics = intent.topics
     if "reduced_mobility" in topics:
         _service_facts(ans, "assistance")
@@ -414,8 +414,8 @@ def compose(intent: Intent, spot_id: str | None = None) -> Answer:
         spot_id: The QR spot the passenger scanned, if any.
 
     Returns:
-        The answer. It is never empty: when nothing is known, it says what
-        the chat can help with.
+        The answer. It is never empty: when nothing is known, it
+        says what the chat can help with.
     """
     freshness = cache.freshness(intent.flight)  # Freshness of this flight's data.
     ans = Answer(data_mode=freshness["mode"])

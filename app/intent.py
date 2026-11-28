@@ -1,8 +1,8 @@
 """Turns a passenger question into an Intent.
 
-Order: keyword rules first (deterministic), then the knowledge base, then
-an optional LLM classification when nothing else matched. Flight numbers
-come only from the rules, never from the LLM.
+Order: keyword rules first (deterministic), then the knowledge base,
+then an optional LLM classification when nothing else matched.
+Flight numbers come only from the rules, never from the LLM.
 """
 
 import re
@@ -11,7 +11,7 @@ from collections.abc import Callable, Iterator
 from app import kb, llm
 from app.models import Intent
 
-# Airline designator: two letters, or a letter and a digit in either order.
+# Airline designator: two letters, or a letter and a digit.
 _DESIGNATOR = r"(?:[A-Z]{2}|[A-Z][0-9]|[0-9][A-Z])"
 FLIGHT_RE = re.compile(
     rf"(?<![\w-])(?ai:({_DESIGNATOR})[ \t]*([0-9]{{1,4}}[A-Z]?))(?![\w-]|[:.,/][0-9])"
@@ -141,8 +141,9 @@ _LLM_PROMPT = (
 def _candidates(message: str) -> Iterator[tuple[str, bool, bool]]:
     """Yields (code, strict, explicit) for every flight-like token.
 
-    Tokens that follow a gate, terminal or aircraft word, and regulation
-    codes such as EU261, are skipped unless the text says it is a flight.
+    Tokens after a gate, terminal or aircraft word, and regulation
+    codes such as EU261, are skipped unless the text says it is a
+    flight.
     strict: written like on a boarding pass (upper case, no space).
     explicit: preceded by a word such as "flight".
     """
@@ -156,12 +157,12 @@ def _candidates(message: str) -> Iterator[tuple[str, bool, bool]]:
 
 
 def flight_candidates(message: str) -> list[tuple[str, bool]]:
-    """Returns (code, strict) for every flight-like token in the message."""
+    """Returns (code, strict) for every flight-like token."""
     return [(code, strict) for code, strict, _ in _candidates(message)]
 
 
 def _find_flight(message: str, exists: Callable[[str], bool] | None) -> str | None:
-    """Returns a known flight from the message, else the first plausible one."""
+    """Returns a known flight, else the first plausible one."""
     fallback = None
     for code, strict, explicit in _candidates(message):
         if exists is not None and exists(code):
@@ -177,7 +178,7 @@ def _topics(message: str) -> list[str]:
         for topic, patterns in TOPIC_PATTERNS.items()
         if any(pattern.search(message) for pattern in patterns)
     ]
-    # "My checked bag is delayed" is about baggage, not a delayed flight.
+    # "My checked bag is delayed" is about baggage, not the flight.
     if "missing_checked_baggage" in topics and "delayed" in topics:
         remaining = message
         for pattern in TOPIC_PATTERNS["missing_checked_baggage"]:
@@ -202,7 +203,7 @@ def rule_parse(message: str, exists: Callable[[str], bool] | None = None) -> Int
 
 
 async def _llm_topics(message: str) -> list[str]:
-    """Asks the LLM for topics; ignores anything that is not a known topic."""
+    """Asks the LLM for topics; drops anything that is not a topic."""
     data = await llm.chat_json(_LLM_PROMPT, message)
     topics = data.get("topics") if data is not None else None
     if not isinstance(topics, list):
@@ -218,9 +219,9 @@ async def parse(message: str, exists: Callable[[str], bool] | None = None) -> In
         exists: Tells whether a flight number is in today's data.
 
     Returns:
-        The Intent. Its topics are never empty: "flight_status" when only a
-        flight was found, "knowledge_base" for a knowledge base answer, and
-        "unknown" when nothing matched.
+        The Intent. Its topics are never empty: "flight_status" when
+        only a flight was found, "knowledge_base" for a knowledge base
+        answer, and "unknown" when nothing matched.
     """
     intent = rule_parse(message, exists)
     if not intent.flight and "manipulation" not in intent.topics:

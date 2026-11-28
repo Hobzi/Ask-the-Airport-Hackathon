@@ -12,7 +12,17 @@ copy .env.example .env          # optional: Schiphol + LLM keys
 uvicorn app.main:app --reload
 ```
 Open http://localhost:8000. The QR code for a spot points to `http://<host>:8000/?spot=pier-d` (spots are in `data/zones.json`).
-Tests: `pytest -q`
+Tests: `pytest -q` (offline, no keys needed).
+
+### Code style
+The code follows [STYLE.md](STYLE.md): PEP 8 and the Google Python Style Guide, 99-character
+code lines, 72-character comments and docstrings. Before a commit:
+```bash
+pip install -r requirements-dev.txt
+ruff format app scripts tests
+ruff check app scripts tests
+pytest -q
+```
 
 Without keys the app still runs: flights come from a **synthetic snapshot** (labelled in the UI), and answers use English templates without an LLM.
 
@@ -45,7 +55,7 @@ question → intent (rules first, LLM only if rules find nothing)
 - `app/intent.py` extracts flight numbers from the passenger's message, prefers matches found in the Schiphol cache and uses keyword rules with an optional LLM fallback for topics.
 - `data/laws.json` holds source-checked summaries for EU261 and Regulation 1107/2006. Only entries marked `verified: true` are shown as rights.
 - `data/zones.json` holds sourced Schiphol pharmacy and mobility assistance details, plus demo QR spot labels.
-- `data/kb/entries.jsonl` supplies sourced answers across all topics in the passenger knowledge base. The chat uses the recorded question examples and selected alternate phrasings. It accepts close word matches only for practical topics, with checks for scope and ambiguity. Validate the source registry and entries with `python scripts/validate_kb.py`.
+- `data/kb/entries.jsonl` supplies sourced answers across all topics in the passenger knowledge base. A question first needs an exact match with an example question or an alias from `data/guidance.json`. When the keyword rules find no topic, a scored match follows: rare words weigh more, one entry must clearly win (two entries of the same topic are shown together), and only practical topics qualify; passenger rights and entry rules need an exact example. `data/guidance.json` also lists which entries to show for rule topics such as lost property. Validate the source registry and entries with `python scripts/validate_kb.py`.
 
 Uncertainty is shown, not hidden: unknown status codes, missing gate, unknown flight, unverified service data, stale or snapshot data.
 The assistant only reads data. It refuses requests to send money or act on someone's behalf.
@@ -60,7 +70,6 @@ The assistant only reads data. It refuses requests to send money or act on someo
 | Demo flights | `data/flights_snapshot.json` | Synthetic, made up for the demo |
 
 ## TODO
-- [ ] Schiphol key: check the v4 field names in `normalize()` against a real response
 - [ ] Perun: set `LLM_BASE_URL` / `LLM_MODEL`
 - [ ] Update the EU261 summaries before [Regulation (EU) 2026/2202](https://eur-lex.europa.eu/eli/reg/2026/2202/oj) applies on 23 October 2027
 - [ ] QR codes for the demo spots

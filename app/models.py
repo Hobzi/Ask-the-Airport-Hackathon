@@ -1,4 +1,4 @@
-"""Data types shared by the chat pipeline: facts, sources, answers, intents."""
+"""Shared data types: facts, sources, answers and intents."""
 
 import dataclasses
 from dataclasses import dataclass, field
@@ -18,7 +18,8 @@ class Source:
         id: Identifier shared by all facts from this source.
         title: Human-readable name shown next to the answer.
         url: Link to the source.
-        fetched_at: ISO time the data was fetched; None for static texts.
+        fetched_at: ISO time the data was fetched; None for static
+            texts.
     """
 
     id: str
@@ -44,11 +45,12 @@ class Fact:
 
 @dataclass
 class Answer:
-    """An answer built only from facts; every fact has a registered source.
+    """An answer built from facts; every fact has a registered source.
 
     Attributes:
         headline: One-line summary shown above the facts.
-        data_mode: Freshness of the flight data: live, stale, snapshot or none.
+        data_mode: Freshness of the flight data: live, stale,
+            snapshot or none.
         facts: The statements, in display order.
         sources: The sources of the facts, keyed by Source.id.
     """
@@ -78,7 +80,7 @@ class Intent:
     """What the passenger asks about.
 
     Attributes:
-        topics: Recognised topics, e.g. ["cancelled", "reduced_mobility"].
+        topics: Recognised topics, e.g. ["cancelled", "rights"].
         flight: Flight number mentioned or remembered, if any.
         kb_entries: Ids of the knowledge base entries that answer the
             question directly (one, or two of the same topic).

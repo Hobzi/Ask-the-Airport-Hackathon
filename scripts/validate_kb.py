@@ -1,4 +1,4 @@
-"""Validate Ask the Airport's official-source knowledge base (standard library only)."""
+"""Validates the official-source knowledge base (stdlib only)."""
 
 import argparse
 import hashlib
@@ -56,9 +56,15 @@ FIELDS = {
     "law_ref",
 }
 AGENT = "AskTheAirportKB/1.0 (official-source verification)"
+MAX_QUOTE_WORDS = 50
+MAX_PAGE_BYTES = 12_000_000
+REQUEST_TIMEOUT = 45
+MIN_INTERVAL = 1.1  # Seconds between requests to one site.
+GONE = (404, 410)  # robots.txt answers that mean "no rules".
 
 
 def allowed_url(url):
+    """Whether url is HTTPS on one of the allowed official domains."""
     if not isinstance(url, str):
         return False
     parsed = urllib.parse.urlsplit(url)
@@ -73,11 +79,12 @@ def allowed_url(url):
 
 
 def normalize(text):
+    """Returns text unescaped, case-folded, whitespace collapsed."""
     return re.sub(r"\s+", " ", unescape(text)).strip().casefold()
 
 
 class PageText(HTMLParser):
-    """Extract rendered HTML text; never count script/JSON payloads as evidence."""
+    """Extracts rendered HTML text; script and JSON never count."""
 
     BLOCKS = {
         "address",
@@ -127,6 +134,7 @@ class PageText(HTMLParser):
         self.links = []
 
     def handle_starttag(self, tag, attrs):
+        """Tracks hidden elements, the title, blocks and links."""
         if tag in self.HIDDEN:
             self.hidden.append(tag)
         if self.hidden:
@@ -139,6 +147,7 @@ class PageText(HTMLParser):
             self.links.extend(value for key, value in attrs if key == "href" and value)
 
     def handle_endtag(self, tag):
+        """Closes hidden elements, the title and blocks."""
         if self.hidden:
             if tag == self.hidden[-1]:
                 self.hidden.pop()
@@ -149,6 +158,7 @@ class PageText(HTMLParser):
             self.parts.append("\n")
 
     def handle_data(self, data):
+        """Keeps visible text."""
         if not self.hidden:
             self.parts.append(data)
             if self.in_title:
@@ -156,18 +166,23 @@ class PageText(HTMLParser):
 
     @property
     def text(self):
+        """The visible text of the page."""
         return "".join(self.parts)
 
     @property
     def title(self):
+        """The page title."""
         return "".join(self.title_parts).strip()
 
 
 class OfficialRedirect(urllib.request.HTTPRedirectHandler):
+    """Follows redirects only to allowed domains, at a polite rate."""
+
     def __init__(self, client):
         self.client = client
 
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: PLR0913, PLR0917
+        """Checks a redirect target before following it (urllib API)."""
         newurl = urllib.parse.urljoin(req.full_url, newurl)
         self.client.check_access(newurl)
         self.client.pause()
@@ -175,20 +190,22 @@ class OfficialRedirect(urllib.request.HTTPRedirectHandler):
 
 
 class OfficialClient:
-    """Serial, rate-limited requests with robots checks and restricted redirects."""
+    """Serial, rate-limited requests that honour robots.txt."""
 
     def __init__(self):
         self.robots = {}
         self.last_request = 0.0
-        self.interval = 1.1
+        self.interval = MIN_INTERVAL
         self.opener = urllib.request.build_opener(OfficialRedirect(self))
         self.loading_robots = False
 
     def pause(self):
+        """Waits so requests stay `interval` seconds apart."""
         time.sleep(max(0.0, self.interval - (time.monotonic() - self.last_request)))
         self.last_request = time.monotonic()
 
     def check_access(self, url):
+        """Raises ValueError unless the URL may be fetched."""
         if not allowed_url(url):
             raise ValueError("URL or redirect outside allowed HTTPS domains: " + url)
         if self.loading_robots:
@@ -201,10 +218,10 @@ class OfficialClient:
             try:
                 try:
                     body, _, _, status = self._download(robots_url)
-                    if not 200 <= status < 300:
+                    if not 200 <= status < 300:  # noqa: PLR2004 - any 2xx answer.
                         raise ValueError(f"robots.txt returned HTTP {status}: {origin}")
                 except urllib.error.HTTPError as exc:
-                    if exc.code in (404, 410):
+                    if exc.code in GONE:
                         body = ""
                     else:
                         raise
@@ -216,7 +233,7 @@ class OfficialClient:
         parser = self.robots[origin]
         if not parser.can_fetch(AGENT, url):
             raise ValueError("Disallowed by robots.txt: " + url)
-        self.interval = max(1.1, parser.crawl_delay(AGENT) or 0)
+        self.interval = max(MIN_INTERVAL, parser.crawl_delay(AGENT) or 0)
         rate = parser.request_rate(AGENT)
         if rate and rate.requests:
             self.interval = max(self.interval, rate.seconds / rate.requests)
@@ -231,18 +248,19 @@ class OfficialClient:
                 "Accept-Language": "en",
             },
         )
-        with self.opener.open(request, timeout=45) as response:
-            body = response.read(12_000_001)
-            if len(body) > 12_000_000:
+        with self.opener.open(request, timeout=REQUEST_TIMEOUT) as response:
+            body = response.read(MAX_PAGE_BYTES + 1)
+            if len(body) > MAX_PAGE_BYTES:
                 raise ValueError("Page exceeds 12 MB limit: " + url)
             content_type = response.headers.get_content_type()
             encoding = response.headers.get_content_charset() or "utf-8"
             return body.decode(encoding), response.url, content_type, response.status
 
     def fetch(self, url):
+        """Downloads a page; returns (parsed text, final URL)."""
         self.check_access(url)
         body, final_url, content_type, status = self._download(url)
-        if status != 200:
+        if status != 200:  # noqa: PLR2004 - only a plain 200 counts.
             raise ValueError(f"Page returned HTTP {status}: {url}")
         if content_type not in ("text/html", "application/xhtml+xml", "text/plain"):
             raise ValueError("Unsupported page content type: " + content_type)
@@ -257,6 +275,7 @@ class OfficialClient:
 
 
 def is_date(value):
+    """Whether value is a valid YYYY-MM-DD date string."""
     if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
         return False
     try:
@@ -267,14 +286,17 @@ def is_date(value):
 
 
 def nonempty(value):
+    """Whether value is a string with visible characters."""
     return isinstance(value, str) and bool(value.strip())
 
 
 def reject_constant(value):
+    """Rejects NaN and Infinity, which JSON does not allow."""
     raise ValueError("Invalid JSON constant: " + value)
 
 
 def unique_object(pairs):
+    """Builds a dict, rejecting duplicate keys."""
     result = {}
     for key, value in pairs:
         if key in result:
@@ -284,16 +306,86 @@ def unique_object(pairs):
 
 
 def read_json(text):
+    """Parses strict JSON: no duplicate keys, NaN or Infinity."""
     return json.loads(text, parse_constant=reject_constant, object_pairs_hook=unique_object)
 
 
-def validate(online=False, kb=KB, strict=False):
+def _check_location(location, label):
+    """Returns the problems of an entry's location object."""
+    if not isinstance(location, dict) or set(location) != {"terminal", "side", "near"}:
+        return [f"{label}: invalid location object"]
     errors = []
-    entries = []
+    if location["side"] not in (None, "airside", "landside"):
+        errors.append(f"{label}: invalid location.side")
+    for field in ("terminal", "near"):
+        if location[field] is not None and not nonempty(location[field]):
+            errors.append(f"{label}: location.{field} must be a string or null")
+    return errors
+
+
+def _check_id(entry, label, seen):
+    """Returns the problems of the topic and id; records the id."""
+    errors = []
+    identifier = entry.get("id")
+    topic = entry.get("topic")
+    if not isinstance(topic, str) or topic not in TOPICS:
+        errors.append(f"{label}: invalid topic")
+    if not isinstance(identifier, str) or not re.fullmatch(
+        re.escape(str(topic)) + r"-[a-z0-9]+(?:-[a-z0-9]+)*-\d{3}", identifier
+    ):
+        errors.append(f"{label}: invalid id")
+    elif identifier in seen:
+        errors.append(f"{label}: duplicate id {identifier}")
+    else:
+        seen.add(identifier)
+    return errors
+
+
+def _check_entry(entry, label, seen):
+    """Returns the problems of one entry; records its id in `seen`."""
+    errors = []
+    missing = FIELDS - entry.keys()
+    if missing:
+        errors.append(f"{label}: missing fields {sorted(missing)}")
+    errors += _check_id(entry, label, seen)
+    for field in ("answer", "quote", "source_title", "publisher"):
+        if not nonempty(entry.get(field)):
+            errors.append(f"{label}: {field} must be a nonempty string")
+    questions = entry.get("question_examples")
+    if not isinstance(questions, list) or not questions or not all(map(nonempty, questions)):
+        errors.append(f"{label}: question_examples must contain nonempty strings")
+    quote = entry.get("quote")
+    if isinstance(quote, str) and not 1 <= len(quote.split()) <= MAX_QUOTE_WORDS:
+        errors.append(
+            f"{label}: quote must contain 1-{MAX_QUOTE_WORDS} whitespace-separated words"
+        )
+    try:
+        if not allowed_url(entry.get("source_url")):
+            errors.append(f"{label}: source URL outside allowed HTTPS domains")
+    except ValueError:
+        errors.append(f"{label}: malformed source URL")
+    if not is_date(entry.get("retrieved_at")):
+        errors.append(f"{label}: invalid retrieved_at date")
+    errors += _check_location(entry.get("location"), label)
+    for field in ("hours", "law_ref"):
+        if entry.get(field) is not None and not nonempty(entry[field]):
+            errors.append(f"{label}: {field} must be a string or null")
+    return errors
+
+
+def _read_entries(kb):
+    """Reads and checks entries.jsonl.
+
+    Returns:
+        A tuple (entries, errors); entries is None if the file is
+        unreadable.
+    """
     try:
         lines = (kb / "entries.jsonl").read_text(encoding="utf-8").splitlines()
     except (OSError, UnicodeError) as exc:
-        return ["Cannot read entries.jsonl: " + str(exc)], 0, 0
+        return None, ["Cannot read entries.jsonl: " + str(exc)]
+    errors = []
+    entries = []
     seen = set()
     for line_number, line in enumerate(lines, 1):
         label = f"line {line_number}"
@@ -306,80 +398,53 @@ def validate(online=False, kb=KB, strict=False):
             errors.append(f"{label}: expected an object")
             continue
         entries.append(entry)
-        missing = FIELDS - entry.keys()
-        if missing:
-            errors.append(f"{label}: missing fields {sorted(missing)}")
-        identifier = entry.get("id")
-        topic = entry.get("topic")
-        if not isinstance(topic, str) or topic not in TOPICS:
-            errors.append(f"{label}: invalid topic")
-        if not isinstance(identifier, str) or not re.fullmatch(
-            re.escape(str(topic)) + r"-[a-z0-9]+(?:-[a-z0-9]+)*-\d{3}", identifier
-        ):
-            errors.append(f"{label}: invalid id")
-        elif identifier in seen:
-            errors.append(f"{label}: duplicate id {identifier}")
-        else:
-            seen.add(identifier)
-        for field in ("answer", "quote", "source_title", "publisher"):
-            if not nonempty(entry.get(field)):
-                errors.append(f"{label}: {field} must be a nonempty string")
-        questions = entry.get("question_examples")
-        if not isinstance(questions, list) or not questions or not all(map(nonempty, questions)):
-            errors.append(f"{label}: question_examples must contain nonempty strings")
-        quote = entry.get("quote")
-        if isinstance(quote, str) and not 1 <= len(quote.split()) <= 50:
-            errors.append(f"{label}: quote must contain 1-50 whitespace-separated words")
-        try:
-            if not allowed_url(entry.get("source_url")):
-                errors.append(f"{label}: source URL outside allowed HTTPS domains")
-        except ValueError:
-            errors.append(f"{label}: malformed source URL")
-        if not is_date(entry.get("retrieved_at")):
-            errors.append(f"{label}: invalid retrieved_at date")
-        location = entry.get("location")
-        if not isinstance(location, dict) or set(location) != {"terminal", "side", "near"}:
-            errors.append(f"{label}: invalid location object")
-        else:
-            if location["side"] not in (None, "airside", "landside"):
-                errors.append(f"{label}: invalid location.side")
-            for field in ("terminal", "near"):
-                if location[field] is not None and not nonempty(location[field]):
-                    errors.append(f"{label}: location.{field} must be a string or null")
-        for field in ("hours", "law_ref"):
-            if entry.get(field) is not None and not nonempty(entry[field]):
-                errors.append(f"{label}: {field} must be a string or null")
+        errors += _check_entry(entry, label, seen)
     if not entries:
         errors.append("No entries found")
+    return entries, errors
+
+
+def _check_source(source):
+    """Raises ValueError if a sources.json record is invalid."""
+    required = {"url", "title", "publisher", "retrieved_at"}
+    if (
+        not isinstance(source, dict)
+        or not required <= source.keys()
+        or source.keys() - required - {"method", "snapshot_sha256"}
+    ):
+        raise ValueError("invalid source object")
+    method = source.get("method", "http")
+    if method not in ("http", "browser"):
+        raise ValueError("invalid source method")
+    if method == "browser":
+        if not isinstance(source.get("snapshot_sha256"), str) or not re.fullmatch(
+            r"[0-9a-f]{64}", source["snapshot_sha256"]
+        ):
+            raise ValueError("invalid browser snapshot hash")
+    elif "snapshot_sha256" in source:
+        raise ValueError("HTTP source cannot have a browser snapshot hash")
+    if not allowed_url(source["url"]) or not all(
+        nonempty(source[key]) for key in ("title", "publisher")
+    ):
+        raise ValueError("invalid source metadata")
+    if not is_date(source["retrieved_at"]):
+        raise ValueError("invalid source date")
+
+
+def _read_sources(kb, entries):
+    """Reads sources.json and checks each entry's source against it.
+
+    Returns:
+        A tuple (sources by URL, errors).
+    """
     sources = {}
+    errors = []
     try:
         registry = read_json((kb / "sources.json").read_text(encoding="utf-8"))
         if not isinstance(registry, list):
             raise ValueError("expected an array")
         for source in registry:
-            required = {"url", "title", "publisher", "retrieved_at"}
-            if (
-                not isinstance(source, dict)
-                or not required <= source.keys()
-                or source.keys() - required - {"method", "snapshot_sha256"}
-            ):
-                raise ValueError("invalid source object")
-            method = source.get("method", "http")
-            if method not in ("http", "browser"):
-                raise ValueError("invalid source method")
-            if method == "browser":
-                if not isinstance(source.get("snapshot_sha256"), str) or not re.fullmatch(
-                    r"[0-9a-f]{64}", source["snapshot_sha256"]
-                ):
-                    raise ValueError("invalid browser snapshot hash")
-            elif "snapshot_sha256" in source:
-                raise ValueError("HTTP source cannot have a browser snapshot hash")
-            if not allowed_url(source["url"]) or not all(
-                nonempty(source[key]) for key in ("title", "publisher")
-            ):
-                raise ValueError("invalid source metadata")
-            if not is_date(source["retrieved_at"]):
-                raise ValueError("invalid source date")
+            _check_source(source)
             if source["url"] in sources:
                 raise ValueError("duplicate source URL")
             sources[source["url"]] = source
@@ -398,49 +463,94 @@ def validate(online=False, kb=KB, strict=False):
                 errors.append(f"{entry.get('id')}: source metadata disagrees with sources.json")
     except (OSError, UnicodeError, ValueError, TypeError) as exc:
         errors.append("Invalid sources.json: " + str(exc))
+    return sources, errors
+
+
+def _page_text(client, source, kb, strict, errors):  # noqa: PLR0913, PLR0917
+    """Returns the normalised text of a source page, or None to skip it.
+
+    Browser sources come from their saved snapshot; HTTP sources are
+    downloaded. A missing snapshot is an error in strict mode, else a
+    warning.
+    """
+    url = source["url"]
+    if source.get("method", "http") != "browser":
+        page, _ = client.fetch(url)
+        return normalize(page.text)
+    digest = source["snapshot_sha256"]
+    snapshot = kb / "_cache" / "snapshots" / (digest + ".txt")
+    if not snapshot.is_file():
+        message = f"Missing browser snapshot for {url}: {snapshot}"
+        if strict:
+            errors.append(message)
+        else:
+            print("WARNING: " + message, flush=True)
+        return None
+    saved = snapshot.read_bytes()
+    if hashlib.sha256(saved).hexdigest() != digest:
+        raise ValueError("Browser snapshot SHA-256 mismatch")
+    print(f"browser-snapshot {source['retrieved_at']} {url}", flush=True)
+    return normalize(saved.decode("utf-8"))
+
+
+def _check_page(entries, url, page_text):
+    """Returns the entries whose quoted text is not on the page."""
+    errors = []
+    for entry in entries:
+        if entry["source_url"] != url:
+            continue
+        if normalize(entry["quote"]) not in page_text:
+            errors.append(f"{entry['id']}: quote not found on {url}")
+        # Location and hours must also be literal source text if given.
+        for field, value in (
+            ("location.near", entry["location"]["near"]),
+            ("location.terminal", entry["location"]["terminal"]),
+            ("hours", entry["hours"]),
+        ):
+            if value is not None and normalize(value) not in page_text:
+                errors.append(f"{entry['id']}: {field} not found on page")
+    return errors
+
+
+def _verify_online(entries, sources, kb, strict):
+    """Checks every quote against its page; returns the problems."""
+    errors = []
+    client = OfficialClient()
+    for url in sorted({entry["source_url"] for entry in entries}):
+        try:
+            page_text = _page_text(client, sources[url], kb, strict, errors)
+            if page_text is None:
+                continue
+            errors += _check_page(entries, url, page_text)
+            print("Checked " + url, flush=True)
+        except (OSError, UnicodeError, ValueError) as exc:
+            errors.append(f"Cannot verify {url}: {exc}")
+    return errors
+
+
+def validate(online=False, kb=KB, strict=False):
+    """Validates the knowledge base.
+
+    Args:
+        online: Also check every quote against its source page.
+        kb: Folder with entries.jsonl and sources.json.
+        strict: Treat missing browser snapshots as errors.
+
+    Returns:
+        A tuple (errors, number of entries, number of sources).
+    """
+    entries, errors = _read_entries(kb)
+    if entries is None:
+        return errors, 0, 0
+    sources, source_errors = _read_sources(kb, entries)
+    errors += source_errors
     if online and not errors:
-        client = OfficialClient()
-        for url in sorted({entry["source_url"] for entry in entries}):
-            try:
-                source = sources[url]
-                if source.get("method", "http") == "browser":
-                    digest = source["snapshot_sha256"]
-                    snapshot = kb / "_cache" / "snapshots" / (digest + ".txt")
-                    if not snapshot.is_file():
-                        message = f"Missing browser snapshot for {url}: {snapshot}"
-                        if strict:
-                            errors.append(message)
-                        else:
-                            print("WARNING: " + message, flush=True)
-                        continue
-                    saved = snapshot.read_bytes()
-                    if hashlib.sha256(saved).hexdigest() != digest:
-                        raise ValueError("Browser snapshot SHA-256 mismatch")
-                    page_text = normalize(saved.decode("utf-8"))
-                    print(f"browser-snapshot {source['retrieved_at']} {url}", flush=True)
-                else:
-                    page, _ = client.fetch(url)
-                    page_text = normalize(page.text)
-                for entry in entries:
-                    if entry["source_url"] != url:
-                        continue
-                    if normalize(entry["quote"]) not in page_text:
-                        errors.append(f"{entry['id']}: quote not found on {url}")
-                    # Location and hours must also be literal source text when supplied.
-                    for field, value in (
-                        ("location.near", entry["location"]["near"]),
-                        ("location.terminal", entry["location"]["terminal"]),
-                        ("hours", entry["hours"]),
-                    ):
-                        if value is not None and normalize(value) not in page_text:
-                            errors.append(f"{entry['id']}: {field} not found on page")
-                print("Checked " + url, flush=True)
-            except (OSError, UnicodeError, ValueError) as exc:
-                errors.append(f"Cannot verify {url}: {exc}")
+        errors += _verify_online(entries, sources, kb, strict)
     return errors, len(entries), len(sources)
 
 
 def main():
+    """Runs the validator from the command line; returns exit code."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--online", action="store_true", help="verify HTTP pages or saved browser snapshots"
