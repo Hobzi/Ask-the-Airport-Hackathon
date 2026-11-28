@@ -13,6 +13,13 @@ https://assets.ctfassets.net/biom0eqyyi6b/2tae1XfMGSG6SsKBV6MaP7/8c530bf8181e8a5
 which is outside the allowed domains and was not opened or used as evidence.
 Remaining priorities are still open until explicitly closed in this section.
 
+Priority 5 closes Lost & Found reporting, Kelderplein/Holland Boulevard desks,
+collection/delivery, checked-baggage airline contact, and basic luggage storage
+location/hours/maximum durations. Still open: Arrivals Lost & Found desk hours;
+Lounge 1 desk status (prose names it but the after-security listing only shows
+Holland Boulevard). No locker tariff is given because its displayed price lacks
+a charging period. Other commercial storage/purchase tariffs were not added.
+
 Priority 4 now covers pharmacy, first aid, Wi-Fi, currency exchange/ATM existence,
 B-pier powerbank stations, Meditation Centre and Baby Care Lounge from browser
 snapshots. Location/hours fields use literal page strings. Still open:

@@ -170,5 +170,21 @@
     "retrieved_at": "2026-11-28",
     "method": "browser",
     "snapshot_sha256": "747dace60ac45662488175bc40441f4b086baa3fa084305afff0a4270cda74c6"
+  },
+  {
+    "url": "https://www.schiphol.nl/en/at-schiphol/services/lost-found-objects/",
+    "title": "Lost and found at Schiphol | Schiphol",
+    "publisher": "Royal Schiphol Group",
+    "retrieved_at": "2026-11-28",
+    "method": "browser",
+    "snapshot_sha256": "ae7a3107d7c523f4cec0ae3073aa10e082a64d912388ce5a0d1b1ebc040a7394"
+  },
+  {
+    "url": "https://www.schiphol.nl/en/at-schiphol/services/luggage-storage/",
+    "title": "Luggage lockers & storage at Schiphol | Prices and locations",
+    "publisher": "Royal Schiphol Group",
+    "retrieved_at": "2026-11-28",
+    "method": "browser",
+    "snapshot_sha256": "6f31dce8c41198e54a9a74bcda196061e09895c7f6009a4cc3016a142a57ecd6"
   }
 ]

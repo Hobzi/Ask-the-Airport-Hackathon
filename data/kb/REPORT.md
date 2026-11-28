@@ -62,6 +62,22 @@ No additional bot challenges. `python scripts/validate_kb.py`:
 PASS (offline): 115 entries; 25 sources; 0 errors
 ```
 
+Priority 5 adds 11 entries: lost_found **0 → 7**, baggage **1 → 5**,
+total **115 → 126**, sources **25 → 27**. Browser sources:
+[Lost & Found](https://www.schiphol.nl/en/at-schiphol/services/lost-found-objects/)
+and [luggage storage](https://www.schiphol.nl/en/at-schiphol/services/luggage-storage/).
+Closed: desk/reporting/collection routes, checked-baggage airline responsibility,
+items left on aircraft, storage location/hours/limits and pickup before security.
+No storage prices added: the locker tariff lacks a time unit in its displayed
+sentence; commercial tariffs and purchase prices remain outside this continuation.
+Lost & Found prose names Lounge 1 while the selected after-security tab lists only
+Holland Boulevard; Lounge 1 was not promoted into an entry pending clarification.
+Arrivals Lost & Found opening hours are not asserted. No new bot challenges.
+`python scripts/validate_kb.py`:
+```text
+PASS (offline): 126 entries; 27 sources; 0 errors
+```
+
 The report below is the **historical first-run report**, retained as provenance;
 its zero operational counts and download-only evidence policy are superseded by
 this continuation and the current README/validator.
