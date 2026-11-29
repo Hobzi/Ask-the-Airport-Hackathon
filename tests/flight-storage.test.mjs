@@ -4,17 +4,26 @@ import test from "node:test";
 import vm from "node:vm";
 
 const html = readFileSync(new URL("../static/index.html", import.meta.url), "utf8");
+const languages = readFileSync(new URL("../static/languages.js", import.meta.url), "utf8");
 const [, script] = html.match(/<script>([\s\S]*?)<\/script>/);
 const key = "ata.flight";
 
-function openChat(localStorage, {search = "", addresses = []} = {}) {
-  const element = {dataset: {}, addEventListener() {}, setAttribute() {}, querySelectorAll: () => []};
+function openChat(localStorage, {search = "", hash = "", language = "en", addresses = []} = {}) {
+  const elements = new Map();
+  const location = {search, pathname: "/", hash};
   const page = vm.createContext({
-    localStorage, URLSearchParams, location: {search, pathname: "/", hash: ""}, navigator: {language: "en"},
-    history: {replaceState: (state, title, address) => addresses.push(address)},
-    document: {getElementById: () => element},
+    localStorage, URLSearchParams, location, navigator: {language},
+    history: {replaceState(state, title, address) {
+      addresses.push(address);
+      location.search = new URL(address, "https://example.test").search;
+    }},
+    document: {getElementById(id) {
+      if (!elements.has(id)) elements.set(id, {dataset: {}, addEventListener() {}, setAttribute() {}, querySelectorAll: () => []});
+      return elements.get(id);
+    }},
     fetch: async () => ({ok: false}), setInterval() {},
   });
+  vm.runInContext(languages, page);
   vm.runInContext(script, page);
   return page;
 }
@@ -57,6 +66,47 @@ function memoryStorage() {
   };
   return {values, storage};
 }
+
+test("a link selects and remembers its language ahead of saved and browser preferences", () => {
+  const {storage} = memoryStorage();
+  storage.setItem("ata.lang", "pl");
+  const page = openChat(storage, {search: "?lang=sk", language: "nl-NL"});
+  assert.equal(page.document.getElementById("language").value, "sk");
+  assert.equal(page.document.getElementById("page").lang, "sk");
+  assert.equal(page.document.getElementById("q").placeholder, "Číslo letu alebo otázka");
+  assert.equal(storage.getItem("ata.lang"), "sk");
+});
+
+test("invalid language codes fall back to English", () => {
+  for (const value of ["", "xx", "sk%3Cscript%3E", "constructor", "uk-this-is-too-long"]) {
+    const {storage} = memoryStorage();
+    storage.setItem("ata.lang", "unsupported");
+    const page = openChat(storage, {search: `?lang=${value}`, language: "es-ES"});
+    assert.equal(page.document.getElementById("language").value, "en");
+    assert.equal(page.location.search, "?lang=en");
+  }
+});
+
+test("uses the saved language, then the browser's primary language", () => {
+  const {storage} = memoryStorage();
+  storage.setItem("ata.lang", "uk");
+  assert.equal(openChat(storage, {language: "de-AT"}).location.search, "?lang=uk");
+  storage.removeItem("ata.lang");
+  assert.equal(openChat(storage, {language: "de-AT"}).location.search, "?lang=de");
+});
+
+test("switching replaces the address, keeps other parameters and leaves the QR spot consumed", () => {
+  const {storage} = memoryStorage();
+  const addresses = [];
+  const page = openChat(storage, {search: "?spot=lounge-2&lang=sk&via=qr", hash: "#chat", addresses});
+  const select = page.document.getElementById("language");
+  select.value = "fr";
+  select.onchange();
+  assert.deepEqual(addresses, ["/?lang=sk&via=qr#chat", "/?lang=fr&via=qr#chat"]);
+  assert.equal(page.currentSpot().id, "lounge-2");
+  assert.equal(storage.getItem("ata.lang"), "fr");
+  assert.equal(page.document.getElementById("q").placeholder, "Numéro de vol ou question");
+});
 
 function answer(headline) {
   return {

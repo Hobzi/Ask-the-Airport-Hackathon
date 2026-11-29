@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html id="page" lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -27,7 +27,7 @@
   body { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
   [hidden] { display: none !important; }
   h1, h2, h3, p, ul, ol, dl, dd { margin: 0; }
-  button, input, summary { font: inherit; }
+  button, input, select, summary { font: inherit; }
   button, summary { cursor: pointer; }
   a { color: var(--link); }
   button:disabled { cursor: wait; opacity: .66; }
@@ -40,7 +40,12 @@
   .location { color: #deebed; display: flex; align-items: center; gap: .65em; }
   .location::before { content: ""; width: 1.4em; height: 2px; background: var(--gold); }
   h1 { font-size: clamp(1.55rem, 4vw, 2.15rem); color: var(--gold); letter-spacing: -.045em; line-height: 1.2; }
-  .meta { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; }
+  .meta { display: flex; align-items: center; gap: .4rem; max-width: 100%; }
+  .meta > * { white-space: nowrap; }
+  #status { min-width: 0; }
+  #status-text { overflow: hidden; text-overflow: ellipsis; }
+  #language { flex: none; padding: .32rem .4rem; border: 1px solid #819295; border-radius: 9999px;
+    background: var(--ink); color: white; color-scheme: dark; font-size: .8rem; font-weight: 650; cursor: pointer; }
   .badge, #myflight, .tag { display: inline-flex; align-items: center; gap: .45em; border-radius: 9999px; font-size: .78rem; font-weight: 650; }
   .badge { padding: .33rem .68rem; border: 1px solid #819295; }
   .dot { width: .5rem; height: .5rem; border-radius: 50%; background: #d7e4e9; flex: none; }
@@ -49,7 +54,8 @@
   #myflight { color: white; border: 0; background: var(--blue); padding: .38rem .7rem; }
   .layout { padding-block: clamp(1rem, 4vh, 2.5rem) 1.5rem; }
   .hero { background: var(--sky); border-radius: var(--radius); overflow: hidden; position: relative; isolation: isolate; padding: clamp(1.4rem, 5vw, 2.5rem); }
-  .hero h2 { font-size: clamp(2.6rem, 7vw, 4.15rem); line-height: .98; letter-spacing: -.065em; margin: .65rem 0 1rem; }
+  .hero h2 { font-size: clamp(2.6rem, 7vw, 4.15rem); line-height: .98; letter-spacing: -.065em; margin: .65rem 0 1rem;
+    max-width: min(11ch, 82%); text-wrap: balance; }
   .hero p { max-width: 26ch; }
   .hero .example { color: var(--link); border: 0; background: transparent; padding: .4em 0; font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
   /* Original abstract runway graphic, drawn locally. */
@@ -148,6 +154,9 @@
   .outdated .next { background: #5b6f76; }
   @media (max-width: 34rem) {
     .mast { gap: .5rem; padding-block: .85rem; }
+    .meta { width: 100%; }
+    #language { margin-inline-start: auto; }
+    #flight-label { display: none; }
     .airfield { width: 30%; }
     .hero p { max-width: 76%; }
     .hero h2 { font-size: 2.75rem; }
@@ -170,7 +179,8 @@
     <div><p class="location eyebrow">Amsterdam Schiphol</p><h1>Ask the Airport</h1></div>
     <div class="meta">
       <span id="status" class="badge"><span class="dot"></span><span id="status-text">Checking data…</span></span>
-      <button id="myflight" type="button" hidden>Your flight <strong id="myflight-no"></strong> <span aria-hidden="true">×</span></button>
+      <button id="myflight" type="button" hidden><span id="flight-label" data-i18n="yourFlight">Your flight</span> <strong id="myflight-no"></strong> <span aria-hidden="true">×</span></button>
+      <select id="language" aria-label="Language"></select>
     </div>
   </div>
 </header>
@@ -178,20 +188,20 @@
   <section id="welcome" aria-labelledby="greeting">
     <div class="hero">
       <div class="airfield" aria-hidden="true"><div class="runway"><div class="plane"></div></div></div>
-      <div class="eyebrow">Passenger assistance</div>
-      <h2 id="greeting">How can<br>we help?</h2>
-      <p>Enter your flight number or ask about your next step at the airport.</p>
-      <button class="example" id="demo-example" type="button" hidden>Try demo flight KL1234 <span aria-hidden="true">↗</span></button>
+      <div class="eyebrow" data-i18n="assistance">Passenger assistance</div>
+      <h2 id="greeting" data-i18n="greeting">How can we help?</h2>
+      <p data-i18n="intro">Enter your flight number or ask about your next step at the airport.</p>
+      <button class="example" id="demo-example" type="button" hidden><span data-i18n="demo">Try demo flight KL1234</span> <span aria-hidden="true">↗</span></button>
     </div>
     <section class="welcome-quick" aria-labelledby="quick-heading">
-      <h3 class="section-title" id="quick-heading">Quick questions</h3>
+      <h3 class="section-title" id="quick-heading" data-i18n="quick">Quick questions</h3>
       <div id="chips" class="chips" role="group" aria-label="Quick questions">
-        <button data-icon="direction" data-q="Where do I go?">Where do I go?</button>
-        <button data-icon="clock" data-q="When does boarding start?">Boarding time</button>
-        <button data-icon="cancel" data-q="My flight was cancelled, what now?">Flight cancelled</button>
-        <button data-icon="delay" data-q="My flight is delayed, what are my rights?">Flight delayed</button>
-        <button data-icon="help" data-q="I use a wheelchair, where can I get assistance?">Need assistance</button>
-        <button data-icon="medical" data-q="Is there a pharmacy?">Pharmacy</button>
+        <button data-icon="direction">Where do I go?</button>
+        <button data-icon="clock">Boarding time</button>
+        <button data-icon="cancel">Flight cancelled</button>
+        <button data-icon="delay">Flight delayed</button>
+        <button data-icon="help">Need assistance</button>
+        <button data-icon="medical">Pharmacy</button>
       </div>
     </section>
   </section>
@@ -199,8 +209,8 @@
 </main>
 <footer class="inner dock">
   <div class="dock-bar">
-    <details id="quick-menu" class="quick-menu" hidden><summary>Quick questions</summary></details>
-    <button id="clear-chat" type="button" hidden>Clear chat</button>
+    <details id="quick-menu" class="quick-menu" hidden><summary data-i18n="quick">Quick questions</summary></details>
+    <button id="clear-chat" type="button" data-i18n="clear" hidden>Clear chat</button>
   </div>
   <form id="ask-form">
     <input id="q" placeholder="Flight number or question" autocomplete="off" maxlength="1000" enterkeyhint="send" aria-label="Flight number or question">
@@ -208,8 +218,9 @@
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
     </button>
   </form>
-  <p class="disclaimer">Hackathon prototype — not an official Schiphol service. General information, not legal advice.</p>
+  <p class="disclaimer" data-i18n="disclaimer">Hackathon prototype — not an official Schiphol service. General information, not legal advice.</p>
 </footer>
+<script src="/static/languages.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -223,7 +234,6 @@ if (spotId.test(params.get("spot") || "")) {
   tabSpot = {id: params.get("spot"), t: Date.now()};
   try { localStorage.setItem(SPOT_KEY, JSON.stringify(tabSpot)); } catch {}
   params.delete("spot");
-  history.replaceState(null, "", location.pathname + (params.size ? `?${params}` : "") + location.hash);
 }
 // Returns {id, age} with the age in minutes, or null.
 function currentSpot() {
@@ -241,7 +251,19 @@ function forgetSpot() {
   tabSpot = null;
   try { localStorage.removeItem(SPOT_KEY); } catch {}
 }
-const lang = (params.get("lang") || navigator.language || "en").slice(0, 2);
+const LANG_KEY = "ata.lang";
+function initialLanguage() {
+  const requested = params.get("lang");
+  if (languages.has(requested)) return requested;
+  try {
+    const saved = localStorage.getItem(LANG_KEY);
+    if (languages.has(saved)) return saved;
+  } catch {}
+  const primary = navigator.language?.toLowerCase().split("-")[0];
+  return languages.has(primary) ? primary : "en";
+}
+let lang;
+const ui = key => messages[lang][key] ?? messages.en[key];
 const thread = $("thread");
 const input = $("q");
 const menu = $("quick-menu");
@@ -261,17 +283,24 @@ function icon(name) {
   return `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
 }
 
-const modeLabels = {live: "Live flight data", stale: "Possibly outdated", snapshot: "Demo flights", none: "No flight data"};
+const flightModes = ["live", "stale", "snapshot", "none"];
+let statusMode = "checkingData";
+function showStatus() {
+  const here = currentSpot();
+  const label = ui(statusMode) + (here ? ` · QR: ${here.id}` : "");
+  $("status").dataset.mode = statusMode;
+  $("status-text").textContent = label;
+  $("status").title = label;
+  $("demo-example").hidden = statusMode !== "snapshot";
+}
 async function loadStatus() {
   let mode;
   try {
     const response = await fetch("/api/status");
     if (response.ok) mode = (await response.json()).flights.mode;
   } catch { /* Keep the unavailable label until the next status check. */ }
-  $("status").dataset.mode = mode || "offline";
-  const here = currentSpot();
-  $("status-text").textContent = (modeLabels[mode] || "Flight data unavailable") + (here ? ` · QR: ${here.id}` : "");
-  $("demo-example").hidden = mode !== "snapshot";
+  statusMode = flightModes.includes(mode) ? mode : "offline";
+  showStatus();
 }
 
 // Storage can be unavailable in private browsing. Keep this tab usable in that case.
@@ -299,7 +328,7 @@ function myFlight() {
 function showFlight(no) {
   $("myflight").hidden = !no;
   $("myflight-no").textContent = no || "";
-  $("myflight").setAttribute("aria-label", `Forget your flight ${no || ""}`);
+  $("myflight").setAttribute("aria-label", `${ui("forget")} ${no || ""}`);
 }
 function setFlight(no) {
   tabFlight = no ? {no, t: Date.now()} : null;
@@ -346,9 +375,9 @@ function saveExchange(q, a) {
 function savedTime(t) {
   const zone = {timeZone: "Europe/Amsterdam"};
   const date = new Date(t);
-  const day = d => d.toLocaleDateString("en-GB", zone);
-  const time = date.toLocaleTimeString("en-GB", {...zone, hour: "2-digit", minute: "2-digit"});
-  return day(date) === day(new Date()) ? time : `${date.toLocaleDateString("en-GB", {...zone, weekday: "short"})} ${time}`;
+  const day = d => d.toLocaleDateString(lang, zone);
+  const time = date.toLocaleTimeString(lang, {...zone, hour: "2-digit", minute: "2-digit", hour12: false});
+  return day(date) === day(new Date()) ? time : `${date.toLocaleDateString(lang, {...zone, weekday: "short"})} ${time}`;
 }
 
 // Split only complete, known English templates. New or translated wording stays verbatim.
@@ -369,8 +398,8 @@ function flightDetails(fact) {
 function citedTime(value) {
   const date = new Date(value);
   if (!value || Number.isNaN(date.valueOf())) return "";
-  const stamp = date.toLocaleString("en-GB", {dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Amsterdam"});
-  return `<time datetime="${escapeHtml(value)}">Retrieved ${escapeHtml(stamp)} (Amsterdam)</time>`;
+  const stamp = date.toLocaleString(lang === "en" ? "en-GB" : lang, {dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Amsterdam"});
+  return `<time datetime="${escapeHtml(value)}">${ui("retrieved")} ${escapeHtml(stamp)} (Amsterdam)</time>`;
 }
 
 function presentAnswer(a) {
@@ -435,7 +464,7 @@ function presentAnswer(a) {
       title = services[0] === "svc-pharmacy" ? "Airport pharmacy" : services[0] === "svc-assistance" ? "Mobility assistance" : a.headline;
       titleFact = a.facts.find(f => f.source_id === services[0]);
     } else if (rights.length) title = "Your passenger rights";
-  } else if (a.flight_from_memory) context = `Your flight ${a.flight}`;
+  } else if (a.flight_from_memory) context = `${ui("yourFlight")} ${a.flight}`;
 
   return {title, context, titleFact, statusCode, isFlightAnswer, next, warnings, rights, rows, copy, delayFact};
 }
@@ -447,7 +476,7 @@ function render(a, saved) {
   const sourceNumbers = new Map(a.sources.map((s, i) => [s.id, i + 1]));
   function ref(fact) {
     const n = sourceNumbers.get(fact?.source_id);
-    return n ? `<a class="ref" href="#${prefix}-source-${n}" aria-label="View source ${n}">[${n}]</a>` : "";
+    return n ? `<a class="ref" href="#${prefix}-source-${n}" aria-label="${ui("viewSource")} ${n}">[${n}]</a>` : "";
   }
   const paragraph = f => `<p>${escapeHtml(f.text)}${ref(f)}</p>`;
   const {title, context, titleFact, statusCode, isFlightAnswer, next, warnings, rights, rows, copy, delayFact} = presentAnswer(a);
@@ -458,9 +487,9 @@ function render(a, saved) {
   }
   // A saved answer is no longer live, but demo data stays labelled.
   const mode = saved && a.data_mode === "live" ? null : a.data_mode;
-  const tag = isFlightAnswer && modeLabels[mode]
-    ? `<span class="tag" data-mode="${escapeHtml(mode)}">${escapeHtml(modeLabels[mode])}</span>` : "";
-  const actionLabel = ["DEP","LND","DIV","FIB","ARR"].includes(statusCode) ? "Flight update" : "What to do now";
+  const tag = isFlightAnswer && flightModes.includes(mode)
+    ? `<span class="tag" data-mode="${escapeHtml(mode)}">${ui(mode)}</span>` : "";
+  const actionLabel = ui(["DEP","LND","DIV","FIB","ARR"].includes(statusCode) ? "flightUpdate" : "next");
   const metric = ({label, value, wide, fact}) => {
     const fullWidth = wide || ["Passport control","Check-in"].includes(label);
     return `<div class="metric${fullWidth ? " wide" : ""}"><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}${ref(fact)}</dd></div>`;
@@ -468,10 +497,10 @@ function render(a, saved) {
   // Only links to the official airport map, whatever the answer holds.
   const mapLinks = (Array.isArray(a.map_links) ? a.map_links : [])
     .filter(l => l && isText(l.name) && isText(l.url) && l.url.startsWith("https://www.schiphol.nl/en/airport-maps/"));
-  const savedAt = saved ? escapeHtml(savedTime(saved.t)) : "";
+  const savedAt = saved ? `${ui("saved")} ${escapeHtml(savedTime(saved.t))}` : "";
   const savedNote = !saved ? ""
-    : isFlightAnswer ? `<section class="notice saved"><p>Saved answer from ${savedAt}. Gate and times may have changed.</p><button type="button">Update</button></section>`
-    : `<p class="saved-time">Saved answer from ${savedAt}</p>`;
+    : isFlightAnswer ? `<section class="notice saved"><p>${savedAt}. ${ui("changed")}</p><button type="button">${ui("update")}</button></section>`
+    : `<p class="saved-time">${savedAt}</p>`;
   const el = document.createElement("article");
   el.className = saved && isFlightAnswer ? "answer outdated" : "answer";
   el.setAttribute("aria-labelledby", prefix);
@@ -483,14 +512,14 @@ function render(a, saved) {
     </div>
     ${savedNote}
     ${next ? `<section class="next">${icon("arrow")}<div><h3 class="eyebrow">${actionLabel}</h3><p>${actionText(next)}${ref(next)}</p></div></section>` : ""}
-    ${warnings.length ? `<section class="notice"><h3>Please check</h3>${warnings.map(paragraph).join("")}</section>` : ""}
+    ${warnings.length ? `<section class="notice"><h3>${ui("check")}</h3>${warnings.map(paragraph).join("")}</section>` : ""}
     ${rows.length ? `<dl class="metrics">${rows.map(metric).join("")}</dl>` : ""}
     ${copy.length ? `<div class="copy">${copy.map(paragraph).join("")}</div>` : ""}
-    ${mapLinks.length ? `<div class="map-links">${mapLinks.map(l => `<a class="map-link" href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">${icon("map")}<span>Show on Schiphol map<small>${escapeHtml(l.name)} · opens schiphol.nl</small></span></a>`).join("")}</div>` : ""}
-    ${a.translated ? '<p class="translation">Machine-translated from verified English text.</p>' : ""}
+    ${mapLinks.length ? `<div class="map-links">${mapLinks.map(l => `<a class="map-link" href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">${icon("map")}<span>${ui("map")}<small>${escapeHtml(l.name)} · ${ui("opens")}</small></span></a>`).join("")}</div>` : ""}
+    ${a.translated ? `<p class="translation">${ui("translated")}</p>` : ""}
     <div class="folds">
-      ${rights.length ? `<details><summary>Passenger rights (${rights.length})</summary><div class="rights">${rights.map(paragraph).join("")}</div></details>` : ""}
-      <details class="source-fold"><summary>Sources (${a.sources.length})</summary><ol class="sources">
+      ${rights.length ? `<details><summary>${ui("rights")} (${rights.length})</summary><div class="rights">${rights.map(paragraph).join("")}</div></details>` : ""}
+      <details class="source-fold"><summary>${ui("sources")} (${a.sources.length})</summary><ol class="sources">
         ${a.sources.map((s, i) => `<li><a id="${prefix}-source-${i+1}" href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(s.title)}</a>${citedTime(s.fetched_at)}</li>`).join("")}
       </ol></details>
     </div>`;
@@ -571,7 +600,7 @@ async function ask(message) {
   const question = addQuestion(message);
   const feedback = document.createElement("div");
   feedback.className = "feedback";
-  feedback.textContent = "Checking…";
+  feedback.textContent = ui("checking");
   thread.append(feedback);
   feedback.scrollIntoView({block: "center"});
   const controls = [$("send"), ...$("chips").querySelectorAll("button")];
@@ -588,7 +617,7 @@ async function ask(message) {
     saveExchange(message, answer);
   } catch {
     feedback.classList.add("notice");
-    feedback.innerHTML = "<h3>Couldn’t check your question</h3><p>Try again, or check the airport screens for flight updates.</p><button type='button'>Try again</button>";
+    feedback.innerHTML = `<h3>${ui("failed")}</h3><p>${ui("retryHint")}</p><button type="button">${ui("retry")}</button>`;
     feedback.querySelector("button").onclick = () => {
       if (pending) return;
       feedback.remove();
@@ -608,12 +637,38 @@ $("ask-form").onsubmit = event => {
   input.value = "";
   ask(message);
 };
-for (const button of $("chips").querySelectorAll("button")) {
-  button.insertAdjacentHTML("afterbegin", icon(button.dataset.icon));
-  button.onclick = () => ask(button.dataset.q);
+const languageSelect = $("language");
+languageSelect.innerHTML = Array.from(languages, ([code, name]) =>
+  `<option value="${code}" lang="${code}">${name}</option>`).join("");
+const labels = $("page").querySelectorAll("[data-i18n]");
+const chips = $("chips").querySelectorAll("button");
+for (const button of chips) button.onclick = () => ask(ui(button.dataset.icon)[1]);
+
+function setLanguage(code, address) {
+  lang = languages.has(code) ? code : "en";
+  try { localStorage.setItem(LANG_KEY, lang); } catch {}
+  address.set("lang", lang);
+  const search = `?${address}`;
+  if (search !== location.search) history.replaceState(null, "", location.pathname + search + location.hash);
+
+  languageSelect.value = lang;
+  $("page").lang = lang;
+  for (const label of labels) label.textContent = ui(label.dataset.i18n);
+  for (const button of chips) {
+    button.textContent = ui(button.dataset.icon)[0];
+    button.insertAdjacentHTML("afterbegin", icon(button.dataset.icon));
+  }
+  input.placeholder = ui("placeholder");
+  input.setAttribute("aria-label", input.placeholder);
+  $("send").setAttribute("aria-label", ui("send"));
+  $("chips").setAttribute("aria-label", ui("quick"));
+  thread.setAttribute("aria-label", ui("conversation"));
+  showFlight(myFlight());
+  showStatus();
 }
+languageSelect.onchange = () => setLanguage(languageSelect.value, new URLSearchParams(location.search));
 $("demo-example").onclick = () => ask("KL1234");
-showFlight(myFlight());
+setLanguage(initialLanguage(), params);
 restoreChat();
 loadStatus();
 setInterval(loadStatus, 60000);
