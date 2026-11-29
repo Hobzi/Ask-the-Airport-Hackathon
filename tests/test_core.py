@@ -251,7 +251,9 @@ def test_validator_requires_all_literal_values_in_order(original, translation):
     ({"topics": ["pharmacy", {}, "invalid", "pharmacy"], "flight": "KL1234"}, ["pharmacy"]),
 ])
 def test_chat_validates_llm_intent(monkeypatch, reply, topics):
-    async def complete(*args, **kwargs):
+    async def complete(system, user, **kwargs):
+        if system.startswith("Translate the passenger question into English"):
+            return json.dumps({"question": "Where can I find a drugstore?"})
         return json.dumps(reply)
 
     monkeypatch.setattr(llm, "enabled", lambda: True)

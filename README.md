@@ -16,6 +16,14 @@ Tests: `pytest -q`
 
 Without keys the app still runs: flights come from a **synthetic snapshot** (labelled in the UI), and answers use English templates without an LLM.
 
+### Optional Perun integration
+
+To connect Perun, fill in `LLM_BASE_URL`, `LLM_MODEL` and `LLM_API_KEY` in `.env`, set `LLM_ENABLED=true`, and restart the server. The base URL should end before `/chat/completions`.
+
+When a passenger question misses the local knowledge base, Perun first returns the question in English. The chat searches the knowledge base again using that wording. If there is still no match, it ranks entries using shared terms from the verified question examples and sends Perun up to eight candidates. It uses the full catalog when no candidates can be ranked or when Perun receives the shortlist and finds no suitable entry. The chat renders the stored answer and source for the selected entry. Flight lookups and clear refusals use local rules. If Perun is unavailable, local answers and the uncertainty message are still available.
+
+`/api/status` shows whether Perun is enabled in `llm`. The `perun` object reports request attempts, cumulative token usage reported by the provider, and the latest error. The counters apply to the running server process. A `null` token count means no usage has been reported yet. To exercise semantic matching, ask `What is the rule for liquids in EU?` and check that `perun.requests` increased.
+
 ### Demo smoke test
 
 With the app running in snapshot mode, try these questions in the browser.
@@ -34,7 +42,9 @@ With the app running in snapshot mode, try these questions in the browser.
 
 ## How it works
 ```
-question → intent (rules first, LLM only if rules find nothing)
+question → local flight and knowledge-base matching
+         → on a miss, optional Perun translation to English → retry knowledge-base matching
+         → on a second miss, optional Perun match by meaning using ranked candidates
          → facts from: Schiphol flight cache · law knowledge base · airport services
          → answer built from facts only (deterministic, no LLM)
          → optional LLM translation, accepted only when each line preserves its literal fact values
@@ -42,7 +52,7 @@ question → intent (rules first, LLM only if rules find nothing)
 - `app/schiphol.py`: Schiphol API adapter, status codes and priority, background poller (limit 100 req/min, honours `Retry-After`)
 - `app/answer.py` attaches a source to each fact and uses published boarding times and delay details alongside the primary flight status.
 - `app/validator.py` checks the count and order of numbers, times, codes and URLs in each translated line. This check covers literal values only. Rejected translations fall back to the English template.
-- `app/intent.py` extracts flight numbers from the passenger's message, prefers matches found in the Schiphol cache and uses keyword rules with an optional LLM fallback for topics.
+- `app/intent.py` extracts flight numbers and prefers matches found in the Schiphol cache. For questions that miss the local knowledge base, it uses Perun to translate the question to English before matching again. Keyword rules remain available for local answers.
 - `data/laws.json` holds source-checked summaries for EU261 and Regulation 1107/2006. Only entries marked `verified: true` are shown as rights.
 - `data/zones.json` holds sourced Schiphol pharmacy and mobility assistance details, plus demo QR spot labels.
 - `data/kb/entries.jsonl` supplies sourced answers across all topics in the passenger knowledge base. The chat uses the recorded question examples and selected alternate phrasings. It accepts close word matches only for practical topics, with checks for scope and ambiguity. Validate the source registry and entries with `python scripts/validate_kb.py`.
@@ -61,6 +71,5 @@ The assistant only reads data. It refuses requests to send money or act on someo
 
 ## TODO
 - [ ] Schiphol key: check the v4 field names in `normalize()` against a real response
-- [ ] Perun: set `LLM_BASE_URL` / `LLM_MODEL`
 - [ ] Update the EU261 summaries before [Regulation (EU) 2026/2202](https://eur-lex.europa.eu/eli/reg/2026/2202/oj) applies on 23 October 2027
 - [ ] QR codes for the demo spots
