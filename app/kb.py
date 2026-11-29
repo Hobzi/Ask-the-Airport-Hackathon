@@ -481,3 +481,10 @@ def level_name(level: int) -> str:
 def spot(spot_id: str | None) -> dict | None:
     """Returns the QR spot a passenger scanned, if known."""
     return zones()["spots"].get(spot_id or "")
+
+
+def fresh_spot(spot_id: str | None, age: int | None) -> dict | None:
+    """Returns a known scan that can still serve as a route origin."""
+    if age is not None and age > config.SPOT_FRESH_MINUTES:
+        return None
+    return spot(spot_id)

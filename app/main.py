@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from app import config, intent, llm, validator
+from app import config, intent, kb, llm, validator
 from app.answer import compose
 from app.models import Answer, Intent
 from app.schiphol import cache
@@ -57,7 +57,6 @@ class ChatIn(BaseModel):
         message: The question.
         spot: The QR spot the passenger scanned, if any.
         spot_age: Minutes since that scan, counted by the browser.
-        spot_from_link: Whether the page was opened with this spot.
         lang: The passenger's language, e.g. "uk"; None for English.
         flight: The passenger's flight as remembered by the browser
             (localStorage). The server stores nothing about passengers.
@@ -66,7 +65,6 @@ class ChatIn(BaseModel):
     message: str = Field(max_length=MAX_MESSAGE_LENGTH)
     spot: str | None = Field(default=None, max_length=40)
     spot_age: int | None = Field(default=None, ge=0, le=MAX_SPOT_AGE_MINUTES)
-    spot_from_link: bool = True
     lang: str | None = Field(
         default=None, pattern=r"^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?$", max_length=12
     )
@@ -84,6 +82,8 @@ async def _flight_from_message(message: str) -> str | None:
 def _means_remembered_flight(parsed: Intent, message: str) -> bool:
     """Whether the question means the remembered flight."""
     topics = set(parsed.topics)
+    if intent.GATE_ROUTE in topics:
+        return True
     # Keywords in the question count; an LLM-guessed topic does not.
     if any(
         pattern.search(message)
@@ -93,10 +93,7 @@ def _means_remembered_flight(parsed: Intent, message: str) -> bool:
         return True
     return (
         not topics & LOST_PROPERTY_TOPICS
-        and any(
-            pattern.fullmatch(message.strip())
-            for pattern in (FLIGHT_FOLLOWUP, intent.GATE_DIRECTIONS)
-        )
+        and FLIGHT_FOLLOWUP.fullmatch(message.strip()) is not None
     )
 
 
@@ -163,10 +160,11 @@ def status() -> dict:
 @app.post("/api/chat")
 async def chat(body: ChatIn) -> dict:
     """Answers a passenger question from verifiable facts."""
-    parsed = await intent.parse(body.message, cache.exists)
+    parsed = await intent.parse(
+        body.message, cache.exists, origin=kb.fresh_spot(body.spot, body.spot_age)
+    )
     from_memory = await resolve_flight(body, parsed)
-    spot = body.spot if body.spot_from_link or intent.LOCATION not in parsed.topics else None
-    ans = compose(parsed, spot, body.spot_age)
+    ans = compose(parsed, body.spot, body.spot_age)
     out = ans.to_dict()
     out["parsed"] = parsed.to_dict()
     # The browser stores the flight and sends it back; only real

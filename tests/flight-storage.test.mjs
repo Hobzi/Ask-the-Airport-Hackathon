@@ -194,18 +194,29 @@ test("a QR scan is kept with its time and removed from the address", () => {
   assert.equal(page.currentSpot().age, 45);
 });
 
-test("a chat request distinguishes a spot link from an earlier scan", () => {
+test("the location button and routes use the latest QR scan across tabs and reloads", () => {
   const {storage} = memoryStorage();
   const freshPage = openChat(storage, {search: "?spot=lounge-2&lang=nl"});
   assert.equal(freshPage.location.search, "?lang=nl");
   const fromLink = freshPage.chatRequest("Waar ben ik?");
   assert.equal(fromLink.spot, "lounge-2");
-  assert.equal(fromLink.spot_from_link, true);
 
   const plainPage = openChat(storage, {search: "?lang=nl"});
   const fromStorage = plainPage.chatRequest("Waar ben ik?");
   assert.equal(fromStorage.spot, "lounge-2");
-  assert.equal(fromStorage.spot_from_link, false);
+  assert.equal(vm.runInContext('ui("direction")[1]', plainPage), "Waar ben ik?");
+  const latest = openChat(storage, {search: "?spot=pier-e&lang=ru"});
+  assert.equal(vm.runInContext('ui("direction")[0]', latest), "Где я нахожусь?");
+  assert.equal(plainPage.chatRequest("Where is my gate?").spot, "pier-e");
+  assert.equal(freshPage.chatRequest("Where am I?").spot, "pier-e");
+});
+
+test("a new scan survives a storage write failure in its tab", () => {
+  const {storage} = memoryStorage();
+  storage.setItem("ata.spot", JSON.stringify({id: "lounge-1", t: Date.now() - 60000}));
+  storage.setItem = () => { throw new Error("Storage is full"); };
+  const page = openChat(storage, {search: "?spot=lounge-2"});
+  assert.equal(page.chatRequest("Where am I?").spot, "lounge-2");
 });
 
 test("a day-old, corrupt or unsafe QR scan is forgotten", () => {

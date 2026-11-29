@@ -196,7 +196,7 @@
     <section class="welcome-quick" aria-labelledby="quick-heading">
       <h3 class="section-title" id="quick-heading" data-i18n="quick">Quick questions</h3>
       <div id="chips" class="chips" role="group" aria-label="Quick questions">
-        <button data-icon="direction">Where do I go?</button>
+        <button data-icon="direction">Where am I?</button>
         <button data-icon="clock">Boarding time</button>
         <button data-icon="cancel">Flight cancelled</button>
         <button data-icon="delay">Flight delayed</button>
@@ -230,9 +230,10 @@ const SPOT_KEY = "ata.spot";
 const spotTTL = 24 * 60 * 60 * 1000;
 const spotId = /^[a-z0-9-]{1,40}$/;
 let tabSpot = null;
+let spotSaved = true;
 if (spotId.test(params.get("spot") || "")) {
   tabSpot = {id: params.get("spot"), t: Date.now()};
-  try { localStorage.setItem(SPOT_KEY, JSON.stringify(tabSpot)); } catch {}
+  try { localStorage.setItem(SPOT_KEY, JSON.stringify(tabSpot)); } catch { spotSaved = false; }
   params.delete("spot");
 }
 // Returns {id, age} with the age in minutes, or null.
@@ -240,7 +241,8 @@ function currentSpot() {
   let s = tabSpot;
   try {
     const raw = localStorage.getItem(SPOT_KEY);
-    s = raw === null ? null : JSON.parse(raw);
+    const saved = raw === null ? null : JSON.parse(raw);
+    if (spotSaved || saved?.t > tabSpot?.t) s = saved;
   } catch {}
   const age = Date.now() - s?.t;
   if (typeof s?.id === "string" && spotId.test(s.id) && age >= 0 && age < spotTTL) return {id: s.id, age: Math.floor(age / 60000)};
@@ -249,6 +251,7 @@ function currentSpot() {
 }
 function forgetSpot() {
   tabSpot = null;
+  spotSaved = true;
   try { localStorage.removeItem(SPOT_KEY); } catch {}
 }
 const LANG_KEY = "ata.lang";
@@ -597,8 +600,7 @@ let pending = false;
 function chatRequest(message) {
   const here = currentSpot();
   return {
-    message, spot: here?.id, spot_age: here?.age,
-    spot_from_link: Boolean(here && tabSpot?.id === here.id), lang, flight: myFlight()
+    message, spot: here?.id, spot_age: here?.age, lang, flight: myFlight()
   };
 }
 async function ask(message) {

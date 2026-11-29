@@ -236,16 +236,23 @@ def test_chat_answers_current_location_from_the_spot_link(monkeypatch, ask, mess
     assert source["url"].startswith("https://www.schiphol.nl/en/airport-maps/")
 
 
-@pytest.mark.parametrize(
-    "fields", [{}, {"spot": "pier-z"}, {"spot": "lounge-2", "spot_from_link": False}]
-)
-def test_chat_does_not_infer_location_without_a_known_spot_in_the_link(ask, fields):
+@pytest.mark.parametrize("fields", [{}, {"spot": "pier-z"}])
+def test_chat_prompts_for_a_scan_without_a_known_spot(ask, fields):
     result = ask("Where am I?", flight="KL1234", **fields)
-    assert "have verified information to answer that" in result["headline"]
+    assert result["headline"] == "No known QR location"
     assert result["flight"] is None and not result["flight_from_memory"]
     (fact,) = result["facts"]
     assert fact["kind"] == "uncertainty"
     assert fact["source_id"] == "airport"
+
+
+def test_location_button_recalls_a_scan_after_reopening_chat(ask):
+    result = ask(
+        "Где я нахожусь?", spot="pier-e", spot_age=9, spot_from_link=False, flight="KL0645"
+    )
+    (fact,) = result["facts"]
+    assert "last QR scan was at E gates, level 1" in fact["text"]
+    assert result["flight"] is None
 
 
 def test_chat_reports_an_older_spot_as_a_scan_location(ask):

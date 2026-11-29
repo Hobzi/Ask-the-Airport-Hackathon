@@ -52,6 +52,42 @@ def test_disabled_perun_keeps_the_local_answer(monkeypatch, client):
     assert client.get("/api/status").json()["perun"]["requests"] == 0
 
 
+@pytest.mark.parametrize(
+    ("spot", "age", "expected"),
+    [
+        ("lounge-2", 5, "E pier"),
+        ("lounge-1", 20, "Passport control comes first"),
+        ("lounge-2", 21, "Scan the nearest QR code"),
+    ],
+)
+def test_perun_gate_follow_up_uses_only_a_fresh_qr_origin(
+    perun_transport, client, spot, age, expected
+):
+    question = "Which way to catch my plane from here?"
+
+    def respond(request):
+        system, _ = json.loads(request.content)["messages"]
+        prompt = system["content"]
+        if prompt.startswith("Translate the passenger question"):
+            reply = {"question": question}
+        else:
+            if age <= 20:
+                assert f"Last QR scan: {kb.spot(spot)['name']}" in prompt
+            else:
+                assert "Last QR scan:" not in prompt
+            reply = {"topics": ["gate_directions"], "steps": ["Take an unverified shortcut"]}
+        msg = {"content": json.dumps(reply)}
+        return httpx.Response(200, json={"choices": [{"message": msg}]})
+
+    perun_transport(respond)
+    body = {"message": question, "spot": spot, "spot_age": age, "flight": "KL0645"}
+    result = client.post("/api/chat", json=body).raise_for_status().json()
+    assert result["parsed"]["topics"] == ["gate_directions"]
+    assert result["flight_from_memory"]
+    assert expected in result["facts"][0 if age <= 20 else -1]["text"]
+    assert not any("shortcut" in fact["text"] for fact in result["facts"])
+
+
 @pytest.mark.parametrize("response_status", [200, 503])
 def test_enabled_perun_translates_or_keeps_the_local_answer(
     perun_transport, client, response_status

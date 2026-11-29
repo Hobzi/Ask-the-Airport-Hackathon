@@ -9,8 +9,8 @@ import enum
 import re
 from datetime import datetime
 
-from app import kb
-from app.intent import LOCATION
+from app import config, kb
+from app.intent import GATE_ROUTE, LOCATION
 from app.models import ACTION, RIGHT, UNCERTAINTY, Answer, Intent, MapLink, Source
 from app.schiphol import (
     ARRIVAL_STATUSES,
@@ -57,7 +57,6 @@ GATE_ACTIONS = frozenset({"GCL", "BRD", "GTO", "GCH"})
 BOARDING_ENDED = frozenset({"GTD", "DEP"})
 LANDED = frozenset({"DIV", "LND", "FIB", "ARR"})
 MIN_REPORTED_DELAY = 10  # Minutes; smaller differences are not called late.
-SPOT_FRESH_MINUTES = 20  # After this, a scanned QR spot no longer tells where you are.
 LANDSIDE = "landside"
 INTERCONTINENTAL = "intercontinental"
 _LOW_D_GATES = range(1, 58)
@@ -414,7 +413,10 @@ def _airport_facts(ans: Answer, topics: list[str]) -> None:
 
 def _fallback(ans: Answer, intent: Intent, airport: Source) -> None:
     """Asks for a flight number, or says we have no verified answer."""
-    if LOCATION not in intent.topics and "boarding" in intent.topics and not intent.flight:
+    if GATE_ROUTE in intent.topics and not intent.flight:
+        ans.headline = "Which flight are you taking?"
+        ans.add("Enter your flight number so I can look up your gate.", airport, ACTION)
+    elif "boarding" in intent.topics and not intent.flight:
         ans.headline = "How can I help?"
         ans.add(
             "Enter the flight number from your boarding pass so I can look up boarding "
@@ -527,7 +529,7 @@ def _spot_facts(ans: Answer, spot_id: str | None, spot_age: int | None, gate: st
     here = Source(
         id="schiphol-map-spot", title="Schiphol airport map", url=kb.map_url(where["map"])
     )
-    if spot_age is not None and spot_age > SPOT_FRESH_MINUTES:
+    if spot_age is not None and spot_age > config.SPOT_FRESH_MINUTES:
         ans.add(
             f"You scanned the QR code at {where['name']} {spot_age} minutes ago. "
             "Scan the nearest QR code for directions from where you are now.",
@@ -536,7 +538,9 @@ def _spot_facts(ans: Answer, spot_id: str | None, spot_age: int | None, gate: st
         )
         return
     level = where["level"]
-    ans.add(f"You are at {where['name']}, level {level} ({kb.level_name(level)}).", here)
+    ans.add(
+        f"Your last QR scan was at {where['name']}, level {level} ({kb.level_name(level)}).", here
+    )
     place = ans.map_links[0] if ans.map_links else None
     if gate:
         if pier := _gate_place(gate):
@@ -591,16 +595,20 @@ def compose(intent: Intent, spot_id: str | None = None, spot_age: int | None = N
         if ans.facts:
             ans.headline = "Airport location from your QR code"
         else:
-            _fallback(ans, intent, airport)
+            ans.headline = "No known QR location"
+            ans.add(
+                "Scan the nearest airport QR code to see your location on the map.",
+                airport,
+                UNCERTAINTY,
+            )
         return ans
 
     for entry_id in intent.kb_entries:
         text, source = kb.guidance(entry_id)
         ans.add(text, source)
         _map_link(ans, entry_id)
-    spot = kb.spot(spot_id)
-    fresh = spot_age is None or spot_age <= SPOT_FRESH_MINUTES
-    airside = bool(fresh and spot and spot["zone"] != LANDSIDE)
+    spot = kb.fresh_spot(spot_id, spot_age)
+    airside = bool(spot and spot["zone"] != LANDSIDE)
     disruption, gate = (
         _flight_facts(ans, intent.flight, "boarding" in intent.topics, freshness, airside)
         if intent.flight

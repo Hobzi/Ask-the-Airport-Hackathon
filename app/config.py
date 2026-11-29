@@ -26,6 +26,7 @@ LLM_API_KEY = os.getenv("LLM_API_KEY", "")
 LLM_MODEL = os.getenv("LLM_MODEL", "").strip()
 
 STALE_AFTER_SECONDS = 10 * 60
+SPOT_FRESH_MINUTES = 20
 
 
 def schiphol_configured() -> bool:
