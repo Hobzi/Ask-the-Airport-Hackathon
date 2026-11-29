@@ -28,6 +28,11 @@ def test_english_let_is_not_the_slovak_word_for_flight(ask):
     assert any(fact["source_id"] == "svc-pharmacy" for fact in result["facts"])
 
 
+def test_words_after_flight_do_not_replace_the_remembered_flight(ask):
+    result = ask("My flight is 2 hours late", flight="KL1234")
+    assert result["flight"] == "KL1234" and result["flight_from_memory"] is True
+
+
 def test_unrecognised_question_does_not_get_a_flight_answer(ask):
     result = ask("Can I bring my laptop in hand luggage?", flight="KL1234")
     assert result["flight_from_memory"] is False and result["headline"] == "How can I help?"

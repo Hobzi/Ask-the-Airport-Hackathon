@@ -11,8 +11,10 @@ from collections.abc import Callable, Iterator
 from app import kb, llm
 from app.models import Intent
 
-# Airline designator: two letters, or a letter and a digit.
-_DESIGNATOR = r"(?:[A-Z]{2}|[A-Z][0-9]|[0-9][A-Z])"
+# Airline designator: a three-letter ICAO code (Schiphol names easyJet
+# flights EJU7977 and EZY3441), or an IATA code of two letters or a
+# letter and a digit.
+_DESIGNATOR = r"(?:[A-Z]{3}|[A-Z]{2}|[A-Z][0-9]|[0-9][A-Z])"
 FLIGHT_RE = re.compile(
     rf"(?<![\w-])(?ai:({_DESIGNATOR})[ \t]*([0-9]{{1,4}}[A-Z]?))(?![\w-]|[:.,/][0-9])"
 )
@@ -30,10 +32,42 @@ FLIGHT_CONTEXT = re.compile(
 GATE_QUESTION = re.compile(r"\b(?:what|which) gate is\s*[:#№]?\s*$", re.IGNORECASE)
 # Codes that look like flight numbers but name regulations.
 _REGULATIONS = frozenset({"EU261", "UK261"})
-# ATR72 and CRJ900 already fall outside the airline designator grammar.
-_AIRCRAFT_CODE = re.compile(r"(?:A3[0-9]{2}|B7[0-9]{2}|Q400|E[12][0-9]{2})")
-# A short word before a Boeing model can resemble a spaced designator.
-_BOEING_IN_PROSE = re.compile(r"(?:an|in|is|my|on|to)[ \t]+7[0-9]7", re.IGNORECASE)
+_AIRCRAFT_CODE = re.compile(
+    r"(?:A3[0-9]{2}|B7[0-9]{2}|Q400|E[12][0-9]{2}|ATR[0-9]{2}|CRJ[0-9]{3})"
+)
+ICAO_DESIGNATOR_LENGTH = 3
+# Three-letter codes before an amount that are not airlines.
+_CURRENCIES = frozenset({"EUR", "USD", "GBP", "CHF"})
+# Short words that come before a number in prose: "my flight is 2 hours
+# late", "my 787". Typed in lower case they are not airline codes; upper
+# case ones are (TO is Transavia France, MY is MASwings).
+_PROSE_WORDS = frozenset(
+    {
+        "am",
+        "an",
+        "as",
+        "at",
+        "be",
+        "by",
+        "do",
+        "go",
+        "if",
+        "in",
+        "is",
+        "it",
+        "me",
+        "my",
+        "no",
+        "of",
+        "on",
+        "or",
+        "so",
+        "to",
+        "up",
+        "us",
+        "we",
+    }
+)
 
 KNOWLEDGE_BASE = "knowledge_base"  # Topic of an answer taken from the knowledge base.
 
@@ -145,9 +179,13 @@ _LLM_PROMPT = (
 def _candidates(message: str) -> Iterator[tuple[str, bool, bool]]:
     """Yields (code, strict, explicit) for every flight-like token.
 
-    Tokens after a gate, terminal or aircraft word, and regulation
-    codes such as EU261, are skipped unless the text says it is a
-    flight.
+    Tokens after a gate, terminal or aircraft word, regulation codes
+    such as EU261, aircraft models and amounts such as "EUR 600" are
+    skipped unless the text says it is a flight. Prose is skipped even
+    after "flight", because "my flight is 2 hours late" and "my flight
+    was 45 minutes late" have the same shape: a lower case short word
+    such as "is", or a three-letter code that is neither upper case
+    nor the whole message.
     strict: written like on a boarding pass (upper case, no space).
     explicit: preceded by a word such as "flight".
     """
@@ -155,9 +193,13 @@ def _candidates(message: str) -> Iterator[tuple[str, bool, bool]]:
         code = (match[1] + match[2]).upper()
         before = message[: match.start()]
         flight_label = FLIGHT_CONTEXT.search(before) is not None
-        if not flight_label and (
-            _AIRCRAFT_CODE.fullmatch(code)
-            or (not match[1].isupper() and _BOEING_IN_PROSE.fullmatch(match[0]))
+        prose = not match[1].isupper() and (
+            match[1].lower() in _PROSE_WORDS
+            or (len(match[1]) == ICAO_DESIGNATOR_LENGTH and match[0] != message.strip())
+        )
+        if prose or (
+            not flight_label
+            and (_AIRCRAFT_CODE.fullmatch(code) or match[1].upper() in _CURRENCIES)
         ):
             continue
         explicit = flight_label or GATE_QUESTION.search(before) is not None

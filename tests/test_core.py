@@ -91,6 +91,38 @@ def test_gate_question_skips_aircraft_and_finds_the_flight() -> None:
     assert intent.rule_parse("Which gate is A320 for flight KL1234?").flight == "KL1234"
 
 
+@pytest.mark.parametrize(
+    ("message", "candidates"),
+    [
+        ("EJU7977", [("EJU7977", True)]),
+        ("EJU 7977", [("EJU7977", False)]),
+        ("Eju 7977", [("EJU7977", False)]),
+        ("Where do I go for EZY 3441?", [("EZY3441", False)]),
+        ("flight EJU 7977 status", [("EJU7977", False)]),
+        ("My flight was 45 minutes late", []),
+        ("Can I pay EUR 600 at the desk?", []),
+    ],
+)
+def test_three_letter_airline_codes(message: str, candidates: list) -> None:
+    assert intent.flight_candidates(message) == candidates
+
+
+@pytest.mark.parametrize(
+    "message",
+    ["My flight is 2 hours late", "Is my flight on 12 December?", "We land in 20 minutes"],
+)
+def test_short_words_before_numbers_are_not_flights(message: str) -> None:
+    assert intent.flight_candidates(message) == []
+
+
+def test_upper_case_short_code_is_still_a_flight() -> None:
+    assert intent.flight_candidates("Transavia flight TO 3001") == [("TO3001", False)]
+
+
+def test_remembered_three_letter_flight_is_accepted() -> None:
+    assert intent.FLIGHT_FULL.match("EJU7977") is not None
+
+
 def test_boeing_number_after_airline_designator_is_a_flight() -> None:
     assert (
         intent.rule_parse("Is MY 787 delayed?", exists=lambda code: code == "MY787").flight

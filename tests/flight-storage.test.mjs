@@ -44,6 +44,74 @@ test("myFlight removes corrupt or expired data and forgets the previous flight",
   }
 });
 
+const chatKey = "ata.chat";
+const day = 24 * 60 * 60 * 1000;
+
+function memoryStorage() {
+  const values = new Map();
+  const storage = {
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: key => values.delete(key),
+  };
+  return {values, storage};
+}
+
+function answer(headline) {
+  return {
+    headline,
+    facts: [{text: "Open 24/7.", source_id: "svc-pharmacy", kind: "info"}],
+    sources: [{id: "svc-pharmacy", title: "Schiphol pharmacy", url: "https://www.schiphol.nl/", fetched_at: null}],
+    data_mode: "live",
+  };
+}
+
+test("chat history keeps the last 20 answers on the device", () => {
+  const {values, storage} = memoryStorage();
+  const page = openChat(storage);
+  for (let i = 1; i <= 25; i++) page.saveExchange(`Question ${i}`, answer(`Answer ${i}`));
+  const saved = Array.from(page.loadChat(), item => item.q);
+  assert.equal(saved.length, 20);
+  assert.equal(saved[0], "Question 6");
+  assert.equal(saved.at(-1), "Question 25");
+  assert.ok(values.has(chatKey));
+});
+
+test("chat history is forgotten when corrupt, unsafe or a day old", () => {
+  const {values, storage} = memoryStorage();
+  const page = openChat(storage);
+  const item = (a = answer("Pharmacy"), t = Date.now()) => ({q: "Is there a pharmacy?", a, t});
+  const unsafe = answer("Pharmacy");
+  unsafe.sources[0].url = "javascript:alert(1)";
+  for (const raw of [
+    "{", "null", "17", "{}", "[]", JSON.stringify([{}]),
+    JSON.stringify([item({headline: "No facts"})]),
+    JSON.stringify([item(unsafe)]),
+    JSON.stringify([item(undefined, Date.now() - day - 1)]),
+    JSON.stringify(Array.from({length: 21}, () => item())),
+  ]) {
+    values.set(chatKey, raw);
+    assert.equal(page.loadChat().length, 0, raw);
+    assert.equal(values.has(chatKey), false, raw);
+  }
+  values.set(chatKey, JSON.stringify([item(undefined, Date.now() - day + 60000)]));
+  assert.equal(page.loadChat().length, 1);
+});
+
+test("chat history does not save an answer it could not show again", () => {
+  const {values, storage} = memoryStorage();
+  const page = openChat(storage);
+  page.saveExchange("Hello", {headline: "No facts"});
+  assert.equal(values.has(chatKey), false);
+});
+
+test("chat still works when storage is unavailable", () => {
+  function blocked() { throw new Error("Storage is unavailable"); }
+  const page = openChat({getItem: blocked, setItem: blocked, removeItem: blocked});
+  page.saveExchange("Is there a pharmacy?", answer("Pharmacy"));
+  assert.equal(page.loadChat().length, 0);
+});
+
 test("myFlight still uses tab memory when storage is unavailable", () => {
   function blocked() { throw new Error("Storage is unavailable"); }
   const page = openChat({getItem: blocked, setItem: blocked, removeItem: blocked});

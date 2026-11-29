@@ -60,7 +60,8 @@
   .runway { position: absolute; width: 31%; height: 170%; left: 40%; top: -35%; transform: rotate(34deg);
     border-inline: 2px solid #72949e; background: #e0eff5; box-shadow: 0 0 0 6px #c4dce6; }
   .runway::before { content: ""; position: absolute; inset: 0 48%; background: repeating-linear-gradient(to bottom,#7e9ca7 0 15px,transparent 15px 28px); }
-  .plane { position: absolute; top: 28%; right: 20%; width: 51%; aspect-ratio: 1; transform: rotate(34deg);
+  /* The plane sits inside the runway, so it stays on the centre line at any size. */
+  .plane { position: absolute; top: 50%; left: 50%; width: 165%; aspect-ratio: 1; transform: translate(-50%, -50%);
     background: var(--ink); clip-path: polygon(50% 0,53% 3%,55% 10%,55% 36%,96% 59%,99% 66%,56% 54%,54% 81%,67% 90%,68% 95%,51% 90%,49% 94%,47% 90%,32% 95%,33% 90%,46% 81%,44% 54%,1% 66%,4% 59%,45% 36%,45% 10%,47% 3%); }
   .welcome-quick { margin-block: 1.5rem; }
   .section-title { font-size: 1.06rem; letter-spacing: -.025em; margin-bottom: .7rem; }
@@ -82,7 +83,11 @@
   #send { display: grid; place-items: center; border: 0; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--blue); color: white; }
   #send .icon { width: 1.45rem; height: 1.45rem; }
   .disclaimer { color: var(--muted); font-size: .75rem; margin-top: .7rem; }
+  /* Clear chat sits on the summary line, so the open menu keeps the full width. */
+  .dock-bar { position: relative; }
   .quick-menu { margin-bottom: .5rem; }
+  #clear-chat { position: absolute; top: 0; right: 0; color: var(--muted); background: transparent; border: 0; padding: .25rem 0;
+    font-size: .9rem; font-weight: 650; text-decoration: underline; text-underline-offset: .2em; }
   .quick-menu summary { display: inline-flex; gap: .6rem; padding-block: .25rem; }
   .quick-menu .chips { margin-block: .5rem; }
   .chatting { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
@@ -129,7 +134,12 @@
   .sources li + li { margin-top: .45rem; }
   time, .translation { display: block; font-size: .82rem; color: var(--muted); }
   .feedback { justify-self: start; }
-  .feedback button { background: white; color: var(--link); border-radius: 9999px; border: 1px solid var(--link); padding: .4em .9em; margin-top: .6rem; font-weight: 650; }
+  .feedback button, .saved button { background: white; color: var(--link); border-radius: 9999px; border: 1px solid var(--link); padding: .4em .9em; margin-top: .6rem; font-weight: 650; }
+  /* Answers restored from the device after a reload. */
+  .saved-time { color: var(--muted); font-size: .82rem; font-weight: 650; }
+  .notice.saved { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem .9rem; }
+  .saved button { margin-top: 0; }
+  .outdated .next { background: #5b6f76; }
   @media (max-width: 34rem) {
     .mast { gap: .5rem; padding-block: .85rem; }
     .airfield { width: 30%; }
@@ -161,7 +171,7 @@
 <main class="inner layout">
   <section id="welcome" aria-labelledby="greeting">
     <div class="hero">
-      <div class="airfield" aria-hidden="true"><div class="runway"></div><div class="plane"></div></div>
+      <div class="airfield" aria-hidden="true"><div class="runway"><div class="plane"></div></div></div>
       <div class="eyebrow">Passenger assistance</div>
       <h2 id="greeting">How can<br>we help?</h2>
       <p>Enter your flight number or ask about your next step at the airport.</p>
@@ -182,7 +192,10 @@
   <div id="thread" class="thread" role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions text"></div>
 </main>
 <footer class="inner dock">
-  <details id="quick-menu" class="quick-menu" hidden><summary>Quick questions</summary></details>
+  <div class="dock-bar">
+    <details id="quick-menu" class="quick-menu" hidden><summary>Quick questions</summary></details>
+    <button id="clear-chat" type="button" hidden>Clear chat</button>
+  </div>
   <form id="ask-form">
     <input id="q" placeholder="Flight number or question" autocomplete="off" maxlength="1000" enterkeyhint="send" aria-label="Flight number or question">
     <button id="send" aria-label="Send question">
@@ -262,6 +275,46 @@ function setFlight(no) {
   showFlight(no);
 }
 $("myflight").onclick = () => { setFlight(null); input.focus(); };
+
+// The conversation stays on this device only, for a day after the last question.
+const CHAT_KEY = "ata.chat";
+const chatTTL = 24 * 60 * 60 * 1000;
+const chatLimit = 20;
+const isText = value => typeof value === "string";
+function validAnswer(a) {
+  return a !== null && typeof a === "object" && isText(a.headline)
+    && Array.isArray(a.facts) && a.facts.every(f => f && isText(f.text) && isText(f.source_id) && isText(f.kind))
+    && Array.isArray(a.sources) && a.sources.every(s => s && isText(s.id) && isText(s.title)
+      && isText(s.url) && /^https?:\/\//.test(s.url) && (s.fetched_at == null || isText(s.fetched_at)));
+}
+function forgetChat() {
+  try { localStorage.removeItem(CHAT_KEY); } catch {}
+}
+function loadChat() {
+  let stored, items;
+  try { stored = localStorage.getItem(CHAT_KEY); } catch { return []; }
+  if (stored === null) return [];
+  try { items = JSON.parse(stored); } catch {}
+  if (Array.isArray(items) && items.length > 0 && items.length <= chatLimit
+      && items.every(item => item && isText(item.q) && Number.isFinite(item.t) && validAnswer(item.a))
+      && Date.now() - items.at(-1).t < chatTTL) {
+    return items;
+  }
+  forgetChat();
+  return [];
+}
+function saveExchange(q, a) {
+  if (!validAnswer(a)) return;
+  const items = [...loadChat(), {q, a, t: Date.now()}].slice(-chatLimit);
+  try { localStorage.setItem(CHAT_KEY, JSON.stringify(items)); } catch {}
+}
+function savedTime(t) {
+  const zone = {timeZone: "Europe/Amsterdam"};
+  const date = new Date(t);
+  const day = d => d.toLocaleDateString("en-GB", zone);
+  const time = date.toLocaleTimeString("en-GB", {...zone, hour: "2-digit", minute: "2-digit"});
+  return day(date) === day(new Date()) ? time : `${date.toLocaleDateString("en-GB", {...zone, weekday: "short"})} ${time}`;
+}
 
 // Split only complete, known English templates. New or translated wording stays verbatim.
 function flightDetails(fact) {
@@ -353,7 +406,8 @@ function presentAnswer(a) {
 }
 
 let answerCount = 0;
-function render(a) {
+// `saved` is {q, t} for an answer restored from the device.
+function render(a, saved) {
   const prefix = `answer-${++answerCount}`;
   const sourceNumbers = new Map(a.sources.map((s, i) => [s.id, i + 1]));
   function ref(fact) {
@@ -367,15 +421,21 @@ function render(a) {
     if (a.translated) return text;
     return text.replace(/(\b(?:gate|belt):? )([A-Z]?\d+[A-Z]?)\b/ig, "$1<strong>$2</strong>");
   }
-  const tag = isFlightAnswer && modeLabels[a.data_mode]
-    ? `<span class="tag" data-mode="${escapeHtml(a.data_mode)}">${escapeHtml(modeLabels[a.data_mode])}</span>` : "";
+  // A saved answer is no longer live, but demo data stays labelled.
+  const mode = saved && a.data_mode === "live" ? null : a.data_mode;
+  const tag = isFlightAnswer && modeLabels[mode]
+    ? `<span class="tag" data-mode="${escapeHtml(mode)}">${escapeHtml(modeLabels[mode])}</span>` : "";
   const actionLabel = ["DEP","LND","DIV","FIB","ARR"].includes(statusCode) ? "Flight update" : "What to do now";
   const metric = ({label, value, wide, fact}) => {
     const fullWidth = wide || ["Passport control","Check-in"].includes(label);
     return `<div class="metric${fullWidth ? " wide" : ""}"><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}${ref(fact)}</dd></div>`;
   };
+  const savedAt = saved ? escapeHtml(savedTime(saved.t)) : "";
+  const savedNote = !saved ? ""
+    : isFlightAnswer ? `<section class="notice saved"><p>Saved answer from ${savedAt}. Gate and times may have changed.</p><button type="button">Update</button></section>`
+    : `<p class="saved-time">Saved answer from ${savedAt}</p>`;
   const el = document.createElement("article");
-  el.className = "answer";
+  el.className = saved && isFlightAnswer ? "answer outdated" : "answer";
   el.setAttribute("aria-labelledby", prefix);
   el.innerHTML = `
     <div class="answer-head">
@@ -383,6 +443,7 @@ function render(a) {
         <h2 id="${prefix}">${escapeHtml(title)}${ref(titleFact)}</h2>
         ${delayFact ? `<p><strong>Also delayed</strong>${ref(delayFact)}</p>` : ""}</div>${tag}
     </div>
+    ${savedNote}
     ${next ? `<section class="next">${icon("arrow")}<div><h3 class="eyebrow">${actionLabel}</h3><p>${actionText(next)}${ref(next)}</p></div></section>` : ""}
     ${warnings.length ? `<section class="notice"><h3>Please check</h3>${warnings.map(paragraph).join("")}</section>` : ""}
     ${rows.length ? `<dl class="metrics">${rows.map(metric).join("")}</dl>` : ""}
@@ -394,8 +455,9 @@ function render(a) {
         ${a.sources.map((s, i) => `<li><a id="${prefix}-source-${i+1}" href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(s.title)}</a>${citedTime(s.fetched_at)}</li>`).join("")}
       </ol></details>
     </div>`;
+  el.querySelector(".saved button")?.addEventListener("click", () => ask(saved.q));
   thread.append(el);
-  el.scrollIntoView({block: "start"});
+  if (!saved) el.scrollIntoView({block: "start"});
 }
 thread.addEventListener("click", event => {
   const link = event.target.closest(".ref");
@@ -407,24 +469,69 @@ thread.addEventListener("click", event => {
   target.scrollIntoView({block: "center"});
 });
 
+function startChat() {
+  if ($("welcome").hidden) return;
+  menu.append($("chips"));
+  menu.hidden = false;
+  $("welcome").hidden = true;
+  $("clear-chat").hidden = false;
+  document.body.classList.add("chatting");
+}
+function addQuestion(message) {
+  const question = document.createElement("p");
+  question.className = "question";
+  question.textContent = message;
+  thread.append(question);
+  return question;
+}
+function restoreChat() {
+  const items = loadChat();
+  if (!items.length) return;
+  startChat();
+  // Do not make screen readers read the whole restored conversation aloud.
+  thread.setAttribute("aria-live", "off");
+  setTimeout(() => thread.setAttribute("aria-live", "polite"));
+  try {
+    for (const {q, a, t} of items) {
+      addQuestion(q);
+      render(a, {q, t});
+    }
+    thread.lastElementChild.scrollIntoView({block: "start"});
+  } catch {
+    forgetChat();
+    showWelcome();
+  }
+}
+function showWelcome() {
+  thread.replaceChildren();
+  $("quick-heading").after($("chips"));
+  menu.open = false;
+  menu.hidden = true;
+  $("welcome").hidden = false;
+  $("clear-chat").hidden = true;
+  document.body.classList.remove("chatting");
+}
+function clearChat() {
+  if (pending) return;
+  forgetChat();
+  setFlight(null);
+  showWelcome();
+  scrollTo(0, 0);
+  input.focus();
+}
+$("clear-chat").onclick = clearChat;
+
 let pending = false;
 async function ask(message) {
   if (pending || !message) return;
   pending = true;
-  if (!$("welcome").hidden) {
-    menu.append($("chips"));
-    menu.hidden = false;
-    $("welcome").hidden = true;
-    document.body.classList.add("chatting");
-  }
+  startChat();
   menu.open = false;
-  const question = document.createElement("p");
-  question.className = "question";
-  question.textContent = message;
+  const question = addQuestion(message);
   const feedback = document.createElement("div");
   feedback.className = "feedback";
   feedback.textContent = "Checking…";
-  thread.append(question, feedback);
+  thread.append(feedback);
   feedback.scrollIntoView({block: "center"});
   const controls = [$("send"), ...$("chips").querySelectorAll("button")];
   controls.forEach(b => b.disabled = true);
@@ -436,6 +543,7 @@ async function ask(message) {
     if (answer.flight) setFlight(answer.flight);
     render(answer);
     feedback.remove();
+    saveExchange(message, answer);
   } catch {
     feedback.classList.add("notice");
     feedback.innerHTML = "<h3>Couldn’t check your question</h3><p>Try again, or check the airport screens for flight updates.</p><button type='button'>Try again</button>";
@@ -464,6 +572,7 @@ for (const button of $("chips").querySelectorAll("button")) {
 }
 $("demo-example").onclick = () => ask("KL1234");
 showFlight(myFlight());
+restoreChat();
 loadStatus();
 setInterval(loadStatus, 60000);
 </script>
