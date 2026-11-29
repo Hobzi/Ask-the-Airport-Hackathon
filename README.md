@@ -15,16 +15,6 @@ Open http://localhost:8000. A QR code for a spot points to `http://<host>:8000/?
 Select **Where am I?** to see the last QR location saved on this device, even after reopening the chat. A new scan replaces it. The browser keeps it for a day. For the first 20 minutes the assistant can use it as the route origin, including when Perun picks a destination from the knowledge base. Older scans are reported with their age and a request to scan again.
 Tests: `pytest -q` (offline, no keys needed).
 
-### Code style
-The code follows [STYLE.md](STYLE.md): PEP 8 and the Google Python Style Guide, 99-character
-code lines, 72-character comments and docstrings. Before a commit:
-```bash
-pip install -r requirements-dev.txt
-ruff format app scripts tests
-ruff check app scripts tests
-pytest -q
-```
-
 Without keys the app still runs: flights come from a **synthetic snapshot** (labelled in the UI), and answers use English templates without an LLM.
 
 ### Optional Perun integration
