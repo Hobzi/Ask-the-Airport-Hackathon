@@ -158,14 +158,57 @@ def test_chat_accepts_valid_field_boundaries(client: TestClient, lang: str) -> N
 
 
 def test_chat_shows_sourced_pharmacy_directions_and_hours(ask):
-    result = ask("Where is the pharmacy?", spot="pier-d")
+    result = ask("Where is the pharmacy?")
     pharmacy = [fact["text"] for fact in result["facts"] if fact["source_id"] == "svc-pharmacy"]
     assert "Departure Hall 2" in pharmacy[0] and "Lounge 2" in pharmacy[0]
     assert pharmacy[1] == "Opening hours: 24/7."
     assert any(source["url"].endswith("/services/pharmacy/") for source in result["sources"])
-    assert any(
-        fact["kind"] == "uncertainty" and "Pier D" in fact["text"] for fact in result["facts"]
-    )
+
+
+def test_qr_spot_gives_the_way_first(ask):
+    facts = ask("Where is the pharmacy?", spot="lounge-2", spot_age=2)["facts"]
+    assert facts[0]["text"].startswith("You are at Lounge 2")
+    assert facts[1] == {
+        "text": "To reach First Aid and pharmacy: go up to level 2 (Bars & Restaurants) "
+        "and follow the First Aid signs.",
+        "source_id": "schiphol-map",
+        "kind": "action",
+    }
+
+
+def test_qr_spot_says_when_the_place_is_down_a_level(ask):
+    facts = ask("I lost my phone", spot="arrivals-2", spot_age=0)["facts"]
+    assert "go down to level -1 (Baggage Basement)" in facts[1]["text"]
+
+
+@pytest.mark.parametrize(
+    ("message", "spot", "expected"),
+    [
+        ("Where is the pharmacy?", "lounge-1", "only intercontinental travellers"),
+        ("Where can I store my luggage?", "lounge-2", "is before security"),
+        ("I lost my phone", "pier-e", "is before security"),
+    ],
+)
+def test_qr_spot_warns_about_security_and_passport_control(ask, message, spot, expected):
+    facts = ask(message, spot=spot, spot_age=1)["facts"]
+    assert facts[1]["kind"] == "uncertainty" and expected in facts[1]["text"]
+    assert not any(fact["text"].startswith("To reach") for fact in facts)
+
+
+def test_old_qr_scan_asks_for_a_new_one(ask):
+    facts = ask("I lost my phone", spot="arrivals-2", spot_age=45)["facts"]
+    assert "Scan the nearest QR code" in facts[-1]["text"]
+    assert not any(fact["text"].startswith(("To reach", "You are at")) for fact in facts)
+
+
+def test_unknown_spot_is_ignored(ask):
+    facts = ask("I lost my phone", spot="pier-z", spot_age=1)["facts"]
+    assert not any(fact["text"].startswith(("To reach", "You are at")) for fact in facts)
+
+
+def test_spot_age_is_validated(client):
+    body = {"message": "Hi", "spot": "lounge-2", "spot_age": 24 * 60 + 1}
+    assert client.post("/api/chat", json=body).status_code == 422
 
 
 @pytest.mark.parametrize("flight", ["", " KL1234"])

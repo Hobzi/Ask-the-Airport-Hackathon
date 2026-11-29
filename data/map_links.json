@@ -1,0 +1,24 @@
+{
+  "_note": "Places on the official Schiphol airport map. Each location id, its card and its level were checked on the map on 2026-11-29. Zones come from the knowledge base entries: landside (before security) or intercontinental (Lounges 2 and 3). 'sign' is set only where our source names the signs to follow. The Information Desk is left out until its zone is confirmed.",
+  "base_url": "https://www.schiphol.nl/en/airport-maps/?location=",
+  "levels": {"-1": "Baggage Basement", "0": "Plaza & Arrivals", "1": "Departures & Gates", "2": "Bars & Restaurants", "3": "Panorama Terrace"},
+  "places": {
+    "first-aid": {"name": "First Aid and pharmacy", "location": "7z7XdinSKcwkwyaeKg8wsK", "level": 2, "zone": "intercontinental", "sign": "First Aid"},
+    "boots": {"name": "Boots Pharmacy, Schiphol Plaza", "location": "6yDs9Ub8reOoeey2cGyUau", "level": 0, "zone": "landside", "sign": null},
+    "lost-found": {"name": "Lost & Found", "location": "SA0Eg84YJV5MUUOta6paC", "level": -1, "zone": "landside", "sign": null},
+    "baggage-storage": {"name": "Baggage Storage", "location": "3Xdfs4oJLqCo4k84oiYS2U", "level": -1, "zone": "landside", "sign": "Baggage Storage"},
+    "meditation": {"name": "Meditation Centre", "location": "1DryDDRKbOSq62OUOggcAM", "level": 2, "zone": "intercontinental", "sign": null},
+    "baby-care": {"name": "Baby Care Lounge", "location": "2fwpce13SwIsgiwe8sOksc", "level": 1, "zone": "intercontinental", "sign": null}
+  },
+  "for": {
+    "svc:pharmacy": "first-aid",
+    "facilities-schiphol-pharmacy-after-security-001": "first-aid",
+    "facilities-schiphol-first-aid-location-001": "first-aid",
+    "facilities-schiphol-boots-location-001": "boots",
+    "lost_found-schiphol-kelderplein-001": "lost-found",
+    "lost_found-schiphol-collect-found-item-001": "lost-found",
+    "baggage-schiphol-storage-location-001": "baggage-storage",
+    "facilities-schiphol-meditation-location-001": "meditation",
+    "facilities-schiphol-baby-lounge-access-001": "baby-care"
+  }
+}

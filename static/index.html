@@ -139,6 +139,12 @@
   .saved-time { color: var(--muted); font-size: .82rem; font-weight: 650; }
   .notice.saved { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem .9rem; }
   .saved button { margin-top: 0; }
+  .map-links { display: grid; gap: .5rem; }
+  .map-link { display: flex; align-items: center; gap: .75rem; padding: .7rem .95rem; border: 1px solid var(--link); border-radius: 12px;
+    background: #f2f7fa; color: var(--link); font-weight: 700; text-decoration: none; }
+  .map-link:hover { background: var(--sky); }
+  .map-link .icon { width: 1.5rem; height: 1.5rem; }
+  .map-link small { display: block; color: var(--muted); font-size: .82rem; font-weight: 550; }
   .outdated .next { background: #5b6f76; }
   @media (max-width: 34rem) {
     .mast { gap: .5rem; padding-block: .85rem; }
@@ -207,7 +213,34 @@
 <script>
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
-const spot = params.get("spot");
+// A QR scan opens /?spot=<id>. Keep the spot with the scan time, then drop
+// it from the address, so a reload does not count as a new scan.
+const SPOT_KEY = "ata.spot";
+const spotTTL = 24 * 60 * 60 * 1000;
+const spotId = /^[a-z0-9-]{1,40}$/;
+let tabSpot = null;
+if (spotId.test(params.get("spot") || "")) {
+  tabSpot = {id: params.get("spot"), t: Date.now()};
+  try { localStorage.setItem(SPOT_KEY, JSON.stringify(tabSpot)); } catch {}
+  params.delete("spot");
+  history.replaceState(null, "", location.pathname + (params.size ? `?${params}` : "") + location.hash);
+}
+// Returns {id, age} with the age in minutes, or null.
+function currentSpot() {
+  let s = tabSpot;
+  try {
+    const raw = localStorage.getItem(SPOT_KEY);
+    s = raw === null ? null : JSON.parse(raw);
+  } catch {}
+  const age = Date.now() - s?.t;
+  if (typeof s?.id === "string" && spotId.test(s.id) && age >= 0 && age < spotTTL) return {id: s.id, age: Math.floor(age / 60000)};
+  forgetSpot();
+  return null;
+}
+function forgetSpot() {
+  tabSpot = null;
+  try { localStorage.removeItem(SPOT_KEY); } catch {}
+}
 const lang = (params.get("lang") || navigator.language || "en").slice(0, 2);
 const thread = $("thread");
 const input = $("q");
@@ -221,7 +254,8 @@ const paths = {
   delay: "M4 8a8.5 8.5 0 1 1-.5 7M4 3v5h5m3-1v5l3 2",
   help: "M4 14v-3a8 8 0 0 1 16 0v6a4 4 0 0 1-4 4h-3M4 11h3v6H4Zm13 0h3v6h-3Z",
   medical: "M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z",
-  arrow: "M4 12h15m-6-6 6 6-6 6"
+  arrow: "M4 12h15m-6-6 6 6-6 6",
+  map: "M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Zm0 0v14m6-12v14"
 };
 function icon(name) {
   return `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
@@ -235,7 +269,8 @@ async function loadStatus() {
     if (response.ok) mode = (await response.json()).flights.mode;
   } catch { /* Keep the unavailable label until the next status check. */ }
   $("status").dataset.mode = mode || "offline";
-  $("status-text").textContent = (modeLabels[mode] || "Flight data unavailable") + (spot ? ` · QR: ${spot}` : "");
+  const here = currentSpot();
+  $("status-text").textContent = (modeLabels[mode] || "Flight data unavailable") + (here ? ` · QR: ${here.id}` : "");
   $("demo-example").hidden = mode !== "snapshot";
 }
 
@@ -430,6 +465,9 @@ function render(a, saved) {
     const fullWidth = wide || ["Passport control","Check-in"].includes(label);
     return `<div class="metric${fullWidth ? " wide" : ""}"><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}${ref(fact)}</dd></div>`;
   };
+  // Only links to the official airport map, whatever the answer holds.
+  const mapLinks = (Array.isArray(a.map_links) ? a.map_links : [])
+    .filter(l => l && isText(l.name) && isText(l.url) && l.url.startsWith("https://www.schiphol.nl/en/airport-maps/"));
   const savedAt = saved ? escapeHtml(savedTime(saved.t)) : "";
   const savedNote = !saved ? ""
     : isFlightAnswer ? `<section class="notice saved"><p>Saved answer from ${savedAt}. Gate and times may have changed.</p><button type="button">Update</button></section>`
@@ -448,6 +486,7 @@ function render(a, saved) {
     ${warnings.length ? `<section class="notice"><h3>Please check</h3>${warnings.map(paragraph).join("")}</section>` : ""}
     ${rows.length ? `<dl class="metrics">${rows.map(metric).join("")}</dl>` : ""}
     ${copy.length ? `<div class="copy">${copy.map(paragraph).join("")}</div>` : ""}
+    ${mapLinks.length ? `<div class="map-links">${mapLinks.map(l => `<a class="map-link" href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">${icon("map")}<span>Show on Schiphol map<small>${escapeHtml(l.name)} · opens schiphol.nl</small></span></a>`).join("")}</div>` : ""}
     ${a.translated ? '<p class="translation">Machine-translated from verified English text.</p>' : ""}
     <div class="folds">
       ${rights.length ? `<details><summary>Passenger rights (${rights.length})</summary><div class="rights">${rights.map(paragraph).join("")}</div></details>` : ""}
@@ -514,8 +553,10 @@ function showWelcome() {
 function clearChat() {
   if (pending) return;
   forgetChat();
+  forgetSpot();
   setFlight(null);
   showWelcome();
+  loadStatus();
   scrollTo(0, 0);
   input.focus();
 }
@@ -535,9 +576,10 @@ async function ask(message) {
   feedback.scrollIntoView({block: "center"});
   const controls = [$("send"), ...$("chips").querySelectorAll("button")];
   controls.forEach(b => b.disabled = true);
+  const here = currentSpot();
   try {
     const response = await fetch("/api/chat", {method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({message, spot, lang, flight: myFlight()})});
+      body: JSON.stringify({message, spot: here?.id, spot_age: here?.age, lang, flight: myFlight()})});
     if (!response.ok) throw new Error("Chat unavailable");
     const answer = await response.json();
     if (answer.flight) setFlight(answer.flight);

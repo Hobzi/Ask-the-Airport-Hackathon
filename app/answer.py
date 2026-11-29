@@ -9,7 +9,7 @@ import enum
 from datetime import datetime
 
 from app import kb
-from app.models import ACTION, RIGHT, UNCERTAINTY, Answer, Intent, Source
+from app.models import ACTION, RIGHT, UNCERTAINTY, Answer, Intent, MapLink, Source
 from app.schiphol import (
     ARRIVAL_STATUSES,
     DEPARTURE_STATUSES,
@@ -55,6 +55,11 @@ GATE_ACTIONS = frozenset({"GCL", "BRD", "GTO", "GCH"})
 BOARDING_ENDED = frozenset({"GTD", "DEP"})
 LANDED = frozenset({"DIV", "LND", "FIB", "ARR"})
 MIN_REPORTED_DELAY = 10  # Minutes; smaller differences are not called late.
+SPOT_FRESH_MINUTES = 20  # After this, a scanned QR spot no longer tells where you are.
+LANDSIDE = "landside"
+INTERCONTINENTAL = "intercontinental"
+# The entry saying only intercontinental travellers reach Lounges 2, 3.
+_INTERCONTINENTAL_ENTRY = "facilities-schiphol-baby-lounge-access-001"
 # Words that stay capitalised when a condition is put before an answer.
 _PROPER_NOUNS = frozenset({"Schiphol", "Amsterdam", "KLM", "NS", "EU"})
 
@@ -325,6 +330,13 @@ def _service_facts(ans: Answer, service_id: str) -> None:
     ans.add(f"{service['name']}: {service['where']}.", src)
     if service.get("hours"):
         ans.add(f"Opening hours: {service['hours']}.", src)
+    _map_link(ans, f"svc:{service_id}")
+
+
+def _map_link(ans: Answer, key: str) -> None:
+    """Links the place an entry or service names on the airport map."""
+    if link := kb.map_place(key):
+        ans.add_map_link(link)
 
 
 def _guidance_facts(ans: Answer, topic: str) -> None:
@@ -338,6 +350,7 @@ def _guidance_facts(ans: Answer, topic: str) -> None:
         if condition := item.get("condition"):
             text = join_condition(condition, text)
         ans.add(text, source, ACTION)
+        _map_link(ans, item["entry"])
 
 
 def _disruption_facts(
@@ -393,30 +406,86 @@ def _fallback(ans: Answer, intent: Intent, airport: Source) -> None:
         )
 
 
-def _spot_facts(ans: Answer, spot_id: str | None, airport: Source) -> None:
+def _zone_barrier(spot: dict, place: MapLink) -> tuple[str, Source] | None:
+    """Explains why the place is out of reach from the spot, if so."""
+    map_source = Source(id="schiphol-map", title="Schiphol airport map", url=place.url)
+    if spot["zone"] == place.zone:
+        return None
+    if place.zone == LANDSIDE:
+        return (
+            f"{place.name} is before security, outside the area you are in now. "
+            "Ask airport staff before you leave the secure area.",
+            map_source,
+        )
+    if place.zone == INTERCONTINENTAL:
+        _, source = kb.guidance(_INTERCONTINENTAL_ENTRY)
+        where = "after security, in " if spot["zone"] == LANDSIDE else "in "
+        return (
+            f"{place.name} is {where}Lounge 2 or 3, which only intercontinental "
+            "travellers can reach.",
+            source,
+        )
+    return (f"{place.name} is in another part of the airport.", map_source)
+
+
+def _route_facts(ans: Answer, spot: dict, place: MapLink) -> None:
+    """Puts the way from the QR spot to the place first."""
+    barrier = _zone_barrier(spot, place)
+    if barrier:
+        ans.add(*barrier, UNCERTAINTY, first=True)
+        return
+    map_source = Source(id="schiphol-map", title="Schiphol airport map", url=place.url)
+    if place.level is None or place.level == spot["level"]:
+        floor = "stay on this level"
+    else:
+        direction = "up" if place.level > spot["level"] else "down"
+        floor = f"go {direction} to level {place.level} ({kb.level_name(place.level)})"
+    signs = f"follow the {place.sign} signs" if place.sign else "use the Schiphol map below"
+    ans.add(f"To reach {place.name}: {floor} and {signs}.", map_source, ACTION, first=True)
+
+
+def _spot_facts(ans: Answer, spot_id: str | None, spot_age: int | None) -> None:
+    """Says where the passenger is and, if fresh, how to get there.
+
+    Args:
+        ans: The answer so far; its first map link is the destination.
+        spot_id: The QR spot the passenger scanned, if any.
+        spot_age: Minutes since the scan, as reported by the browser.
+    """
     where = kb.spot(spot_id)
     if not where:
         return
-    if where.get("verified") is True:
-        ans.add(f"You are at: {where['name']}.", airport)
-    else:
+    here = Source(
+        id="schiphol-map-spot", title="Schiphol airport map", url=kb.map_url(where["map"])
+    )
+    if spot_age is not None and spot_age > SPOT_FRESH_MINUTES:
         ans.add(
-            f"The selected airport spot is labeled {where['name']}. "
-            "Check airport signs for your location.",
-            airport,
+            f"You scanned the QR code at {where['name']} {spot_age} minutes ago. "
+            "Scan the nearest QR code for directions from where you are now.",
+            here,
             UNCERTAINTY,
         )
+        return
+    if ans.map_links:
+        _route_facts(ans, where, ans.map_links[0])
+    level = where["level"]
+    ans.add(
+        f"You are at {where['name']}, level {level} ({kb.level_name(level)}).",
+        here,
+        first=bool(ans.map_links),
+    )
 
 
 # ---------- entry point ----------
 
 
-def compose(intent: Intent, spot_id: str | None = None) -> Answer:
+def compose(intent: Intent, spot_id: str | None = None, spot_age: int | None = None) -> Answer:
     """Builds the answer to a recognised question.
 
     Args:
         intent: What the passenger asks about.
         spot_id: The QR spot the passenger scanned, if any.
+        spot_age: Minutes since that scan, if the browser knows.
 
     Returns:
         The answer. It is never empty: when nothing is known, it
@@ -439,6 +508,7 @@ def compose(intent: Intent, spot_id: str | None = None) -> Answer:
     for entry_id in intent.kb_entries:
         text, source = kb.guidance(entry_id)
         ans.add(text, source)
+        _map_link(ans, entry_id)
     disruption = (
         _flight_facts(ans, intent.flight, "boarding" in intent.topics, freshness)
         if intent.flight
@@ -449,5 +519,5 @@ def compose(intent: Intent, spot_id: str | None = None) -> Answer:
     if not ans.facts:
         _fallback(ans, intent, airport)
     ans.headline = ans.headline or "Here is what we know"
-    _spot_facts(ans, spot_id, airport)
+    _spot_facts(ans, spot_id, spot_age)
     return ans

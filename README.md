@@ -11,7 +11,7 @@ pip install -r requirements.txt
 copy .env.example .env          # optional: Schiphol + LLM keys
 uvicorn app.main:app --reload
 ```
-Open http://localhost:8000. The QR code for a spot points to `http://<host>:8000/?spot=pier-d` (spots are in `data/zones.json`).
+Open http://localhost:8000. A QR code for a spot points to `http://<host>:8000/?spot=lounge-2` (spots are in `data/zones.json`). Print the cards with `python scripts/make_qr_cards.py https://<demo-host>`; run it again whenever the demo address changes.
 Tests: `pytest -q` (offline, no keys needed).
 
 ### Code style
@@ -54,7 +54,8 @@ question → intent (rules first, LLM only if rules find nothing)
 - `app/validator.py` checks the count and order of numbers, times, codes and URLs in each translated line. This check covers literal values only. Rejected translations fall back to the English template.
 - `app/intent.py` extracts flight numbers from the passenger's message, prefers matches found in the Schiphol cache and uses keyword rules with an optional LLM fallback for topics.
 - `data/laws.json` holds source-checked summaries for EU261 and Regulation 1107/2006. Only entries marked `verified: true` are shown as rights.
-- `data/zones.json` holds sourced Schiphol pharmacy and mobility assistance details, plus demo QR spot labels.
+- `data/zones.json` holds sourced Schiphol pharmacy and mobility assistance details, plus the QR spots: their level, zone (before security, Lounge 1, or the intercontinental Lounges 2 and 3) and place on the official Schiphol airport map.
+- `data/map_links.json` links places from our answers to the official Schiphol airport map (`schiphol.nl/en/airport-maps/?location=...`), with their level and zone, all checked on that map. With a fresh QR scan (under 20 minutes), the answer starts with the way there: which level to take and which signs to follow, or that security or passport control is in the way. The browser keeps the scan for a day and sends its age; the server stores nothing.
 - `data/kb/entries.jsonl` supplies sourced answers across all topics in the passenger knowledge base. A question first needs an exact match with an example question or an alias from `data/guidance.json`. When the keyword rules find no topic, a scored match follows: rare words weigh more, one entry must clearly win (two entries of the same topic are shown together), and only practical topics qualify; passenger rights and entry rules need an exact example. `data/guidance.json` also lists which entries to show for rule topics such as lost property. Validate the source registry and entries with `python scripts/validate_kb.py`.
 
 Uncertainty is shown, not hidden: unknown status codes, missing gate, unknown flight, unverified service data, stale or snapshot data.
@@ -72,4 +73,4 @@ The assistant only reads data. It refuses requests to send money or act on someo
 ## TODO
 - [ ] Perun: set `LLM_BASE_URL` / `LLM_MODEL`
 - [ ] Update the EU261 summaries before [Regulation (EU) 2026/2202](https://eur-lex.europa.eu/eli/reg/2026/2202/oj) applies on 23 October 2027
-- [ ] QR codes for the demo spots
+- [x] QR codes for the demo spots

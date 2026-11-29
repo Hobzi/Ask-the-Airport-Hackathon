@@ -43,6 +43,30 @@ class Fact:
     kind: str = INFO
 
 
+@dataclass(frozen=True)
+class MapLink:
+    """A place on the official Schiphol airport map.
+
+    Attributes:
+        name: The place, e.g. "Lost & Found".
+        url: The place on schiphol.nl/en/airport-maps/.
+        level: The floor on the map, from -1 to 3.
+        zone: "landside" or "intercontinental"; see data/zones.json.
+        sign: The signs to follow, if our source names them.
+    """
+
+    name: str
+    url: str
+    level: int | None = None
+    zone: str | None = None
+    sign: str | None = None
+
+    @property
+    def label(self) -> str:
+        """The button text: the name and, if known, the level."""
+        return self.name if self.level is None else f"{self.name}, level {self.level}"
+
+
 @dataclass
 class Answer:
     """An answer built from facts; every fact has a registered source.
@@ -53,26 +77,36 @@ class Answer:
             snapshot or none.
         facts: The statements, in display order.
         sources: The sources of the facts, keyed by Source.id.
+        map_links: Places from the facts on the official airport map.
     """
 
     headline: str = ""
     data_mode: str = "live"
     facts: list[Fact] = field(default_factory=list)
     sources: dict[str, Source] = field(default_factory=dict)
+    map_links: list[MapLink] = field(default_factory=list)
 
-    def add(self, text: str, source: Source, kind: str = INFO) -> None:
-        """Appends a fact and registers its source."""
-        self.facts.append(Fact(text, source.id, kind))
+    def add(self, text: str, source: Source, kind: str = INFO, *, first: bool = False) -> None:
+        """Adds a fact last, or first, and registers its source."""
+        self.facts.insert(0 if first else len(self.facts), Fact(text, source.id, kind))
         self.sources[source.id] = source
+
+    def add_map_link(self, link: MapLink) -> None:
+        """Adds a map link once, even if many facts name the place."""
+        if link not in self.map_links:
+            self.map_links.append(link)
 
     def to_dict(self) -> dict:
         """Returns the JSON shape the chat page expects."""
-        return {
+        data = {
             "headline": self.headline,
             "facts": [dataclasses.asdict(fact) for fact in self.facts],
             "sources": [dataclasses.asdict(source) for source in self.sources.values()],
             "data_mode": self.data_mode,
         }
+        if self.map_links:
+            data["map_links"] = [{"name": link.label, "url": link.url} for link in self.map_links]
+        return data
 
 
 @dataclass

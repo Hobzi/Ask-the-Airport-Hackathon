@@ -66,3 +66,21 @@ def test_exact_example_still_wins_with_scoring_off():
     assert kb.match_guidance("How do I connect to Wi-Fi?", scored=False) == (
         "facilities-schiphol-wifi-connect-001",
     )
+
+
+def test_every_map_link_points_to_a_known_entry_and_place():
+    links = kb._map_links()
+    services = {f"svc:{service['id']}" for service in kb.zones()["services"]}
+    for key, place in links["for"].items():
+        assert key in kb.entry_ids() or key in services, key
+        assert place in links["places"], place
+
+
+def test_pharmacy_answer_links_the_official_airport_map(ask):
+    links = ask("Is there a pharmacy?")["map_links"]
+    assert [link["name"] for link in links] == ["First Aid and pharmacy, level 2"]
+    assert links[0]["url"].startswith("https://www.schiphol.nl/en/airport-maps/?location=")
+
+
+def test_answer_without_a_place_has_no_map_links(ask):
+    assert "map_links" not in ask("KL1234")

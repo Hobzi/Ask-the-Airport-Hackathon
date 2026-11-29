@@ -7,10 +7,11 @@ const html = readFileSync(new URL("../static/index.html", import.meta.url), "utf
 const [, script] = html.match(/<script>([\s\S]*?)<\/script>/);
 const key = "ata.flight";
 
-function openChat(localStorage) {
+function openChat(localStorage, {search = "", addresses = []} = {}) {
   const element = {dataset: {}, addEventListener() {}, setAttribute() {}, querySelectorAll: () => []};
   const page = vm.createContext({
-    localStorage, URLSearchParams, location: {search: ""}, navigator: {language: "en"},
+    localStorage, URLSearchParams, location: {search, pathname: "/", hash: ""}, navigator: {language: "en"},
+    history: {replaceState: (state, title, address) => addresses.push(address)},
     document: {getElementById: () => element},
     fetch: async () => ({ok: false}), setInterval() {},
   });
@@ -119,4 +120,27 @@ test("myFlight still uses tab memory when storage is unavailable", () => {
   assert.equal(page.myFlight(), "HV6491");
   page.setFlight(null);
   assert.equal(page.myFlight(), null);
+});
+
+test("a QR scan is kept with its time and removed from the address", () => {
+  const {values, storage} = memoryStorage();
+  const addresses = [];
+  const page = openChat(storage, {search: "?spot=lounge-2&lang=nl", addresses});
+  assert.deepEqual(addresses, ["/?lang=nl"]);
+  assert.equal(page.currentSpot().id, "lounge-2");
+  assert.equal(page.currentSpot().age, 0);
+  values.set("ata.spot", JSON.stringify({id: "lounge-2", t: Date.now() - 45 * 60 * 1000}));
+  assert.equal(page.currentSpot().age, 45);
+});
+
+test("a day-old, corrupt or unsafe QR scan is forgotten", () => {
+  const {values, storage} = memoryStorage();
+  const page = openChat(storage, {search: "?spot=<script>"});
+  assert.equal(values.has("ata.spot"), false);
+  for (const raw of ["{", "null", JSON.stringify({id: "Lounge 2", t: Date.now()}),
+                     JSON.stringify({id: "lounge-2", t: Date.now() - day - 1})]) {
+    values.set("ata.spot", raw);
+    assert.equal(page.currentSpot(), null, raw);
+    assert.equal(values.has("ata.spot"), false, raw);
+  }
 });

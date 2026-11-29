@@ -23,7 +23,7 @@ from collections import Counter
 from functools import cache
 
 from app import config
-from app.models import Source
+from app.models import MapLink, Source
 
 _WORD = re.compile(r"[^\W_]+(?:'[^\W_]+)?")
 _COURTESY = frozenset({"please", "thanks", "пожалуйста", "спасибо"})
@@ -345,6 +345,40 @@ def law_source(article: dict) -> Source:
 def service(service_id: str) -> dict | None:
     """Returns an airport service, e.g. "pharmacy"."""
     return next((s for s in zones()["services"] if s["id"] == service_id), None)
+
+
+@cache
+def _map_links() -> dict:
+    return _read_json("map_links.json")
+
+
+def map_place(key: str) -> MapLink | None:
+    """Returns the official map link for an entry or service.
+
+    Args:
+        key: A knowledge base entry id, or "svc:<id>" for a service.
+    """
+    links = _map_links()
+    place = links["places"].get(links["for"].get(key, ""))
+    if place is None:
+        return None
+    return MapLink(
+        name=place["name"],
+        url=links["base_url"] + place["location"],
+        level=place["level"],
+        zone=place["zone"],
+        sign=place["sign"],
+    )
+
+
+def map_url(location: str) -> str:
+    """Returns the official map URL of a location id."""
+    return _map_links()["base_url"] + location
+
+
+def level_name(level: int) -> str:
+    """Returns the map's name of a floor, e.g. "Plaza & Arrivals"."""
+    return _map_links()["levels"][str(level)]
 
 
 def spot(spot_id: str | None) -> dict | None:

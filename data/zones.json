@@ -1,17 +1,57 @@
 {
-  "_note": "A QR code encodes /?spot=<id>. Service details were checked against the linked Schiphol pages on 2026-11-28. QR spots are demo labels until their placement is verified.",
-  "airport": {"iata": "AMS", "icao": "EHAM", "name": "Amsterdam Airport Schiphol", "url": "https://www.schiphol.nl/en/"},
+  "_note": "A QR code encodes /?spot=<id>. Service details were checked against the linked Schiphol pages on 2026-11-28. QR spots, their levels and map ids were checked on the official Schiphol airport map on 2026-11-29. Zones: landside (before security), lounge-1 (after security, gates B, C, D59-D87), intercontinental (Lounges 2 and 3, reachable only by intercontinental travellers).",
+  "airport": {
+    "iata": "AMS",
+    "icao": "EHAM",
+    "name": "Amsterdam Airport Schiphol",
+    "url": "https://www.schiphol.nl/en/"
+  },
   "spots": {
-    "info-desk": {"name": "Information desk (Plaza)", "verified": false},
-    "pier-d": {"name": "Pier D", "verified": false},
-    "transfer": {"name": "Transfer zone", "verified": false},
-    "baggage": {"name": "Baggage reclaim exit", "verified": false},
-    "airline-desks": {"name": "Airline service desks", "verified": false}
+    "arrivals-2": {
+      "name": "Arrivals 2, Schiphol Plaza",
+      "zone": "landside",
+      "level": 0,
+      "map": "3GeEGh3NkkmsiCkocWcSYs",
+      "verified": true
+    },
+    "lounge-1": {
+      "name": "Lounge 1 (gates B, C, D59-D87)",
+      "zone": "lounge-1",
+      "level": 1,
+      "map": "66DDH2piDQeWtNB6iFaCkH",
+      "verified": true
+    },
+    "lounge-2": {
+      "name": "Lounge 2 (gates D1-D57, E, F, G, H)",
+      "zone": "intercontinental",
+      "level": 1,
+      "map": "1AbEFQdNKlmg2RZ7UZhkAF",
+      "verified": true
+    },
+    "pier-e": {
+      "name": "E gates",
+      "zone": "intercontinental",
+      "level": 1,
+      "map": "26p1koRBLyysC6sCE44Q2A",
+      "verified": true
+    }
   },
   "services": [
-    {"id": "pharmacy", "name": "Airport Medical Services pharmacy", "where": "Before security, go to Departure Hall 2 above the check-in desks near desk 16. After security, go to Lounge 2. Follow the First Aid signs from either side", "hours": "24/7", "verified": true,
-     "url": "https://www.schiphol.nl/en/at-schiphol/services/pharmacy/"},
-    {"id": "assistance", "name": "Assistance for passengers with reduced mobility", "where": "For departures, go to your airline's check-in desk or a Schiphol assistance call point. You can ask at check-in even if you did not book assistance in advance", "hours": null, "verified": true,
-     "url": "https://www.schiphol.nl/en/assistance/request/"}
+    {
+      "id": "pharmacy",
+      "name": "Airport Medical Services pharmacy",
+      "where": "Before security, go to Departure Hall 2 above the check-in desks near desk 16. After security, go to Lounge 2. Follow the First Aid signs from either side",
+      "hours": "24/7",
+      "verified": true,
+      "url": "https://www.schiphol.nl/en/at-schiphol/services/pharmacy/"
+    },
+    {
+      "id": "assistance",
+      "name": "Assistance for passengers with reduced mobility",
+      "where": "For departures, go to your airline's check-in desk or a Schiphol assistance call point. You can ask at check-in even if you did not book assistance in advance",
+      "hours": null,
+      "verified": true,
+      "url": "https://www.schiphol.nl/en/assistance/request/"
+    }
   ]
 }
