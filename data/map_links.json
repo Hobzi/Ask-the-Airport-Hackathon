@@ -1,5 +1,5 @@
 {
-  "_note": "Places on the official Schiphol airport map. Each location id, its card and its level were checked on the map on 2026-11-29. Zones come from the knowledge base entries: landside (before security) or intercontinental (Lounges 2 and 3). 'sign' is set only where our source names the signs to follow. The Information Desk is left out until its zone is confirmed.",
+  "_note": "Official map pins and levels checked on 2026-11-29. A pier pin marks the approach to its gates. The two pharmacy entrances share one First Aid pin. Areas are landside, lounge-1, intercontinental (Lounges 2 and 3), and lounge-4 (numbered M gates). A sign is named only when the service source names it. See ROUTES.md for verification details.",
   "base_url": "https://www.schiphol.nl/en/airport-maps/?location=",
   "levels": {"-1": "Baggage Basement", "0": "Plaza & Arrivals", "1": "Departures & Gates", "2": "Bars & Restaurants", "3": "Panorama Terrace"},
   "places": {
@@ -8,9 +8,20 @@
     "lost-found": {"name": "Lost & Found", "location": "SA0Eg84YJV5MUUOta6paC", "level": -1, "zone": "landside", "sign": null},
     "baggage-storage": {"name": "Baggage Storage", "location": "3Xdfs4oJLqCo4k84oiYS2U", "level": -1, "zone": "landside", "sign": "Baggage Storage"},
     "meditation": {"name": "Meditation Centre", "location": "1DryDDRKbOSq62OUOggcAM", "level": 2, "zone": "intercontinental", "sign": null},
-    "baby-care": {"name": "Baby Care Lounge", "location": "2fwpce13SwIsgiwe8sOksc", "level": 1, "zone": "intercontinental", "sign": null}
+    "baby-care": {"name": "Baby Care Lounge", "location": "2fwpce13SwIsgiwe8sOksc", "level": 1, "zone": "intercontinental", "sign": null},
+    "pharmacy-landside": {"name": "Departure Hall 2 pharmacy (before security)", "location": "7z7XdinSKcwkwyaeKg8wsK", "level": 2, "zone": "landside", "sign": "First Aid"},
+    "gate-B": {"name": "B pier", "location": "1BZpV3ykTKwOUocMIsIqky", "level": 1, "zone": "lounge-1", "sign": null},
+    "gate-C": {"name": "C pier", "location": "7BSDGn99m0MUCQc0WQkiyK", "level": 1, "zone": "lounge-1", "sign": null},
+    "gate-D59-87": {"name": "D pier (D59-D87)", "location": "7dq7KkkVAAQooigM8cs2GO", "level": 2, "zone": "lounge-1", "sign": null},
+    "gate-D1-57": {"name": "D pier (D1-D57)", "location": "aC5LuopYnQqK28kguSaWO", "level": 1, "zone": "intercontinental", "sign": null},
+    "gate-E": {"name": "E pier", "location": "26p1koRBLyysC6sCE44Q2A", "level": 1, "zone": "intercontinental", "sign": null},
+    "gate-F": {"name": "F pier", "location": "5zKsINVupO8KoUmgOq22Mw", "level": 1, "zone": "intercontinental", "sign": null},
+    "gate-G": {"name": "G pier", "location": "2NLDM7UdPqEGIyGSCwG4GE", "level": 1, "zone": "intercontinental", "sign": null},
+    "gate-H": {"name": "H pier entrance", "location": "ijWqkVRbTqow8siK0swe2", "level": 1, "zone": "intercontinental", "sign": null},
+    "gate-M": {"name": "Lounge 4 (M gates)", "location": "6wr6vn5E1H4HFmy7mr0wAB", "level": 1, "zone": "lounge-4", "sign": null}
   },
   "for": {
+    "facilities-schiphol-pharmacy-before-security-001": "pharmacy-landside",
     "svc:pharmacy": "first-aid",
     "facilities-schiphol-pharmacy-after-security-001": "first-aid",
     "facilities-schiphol-first-aid-location-001": "first-aid",

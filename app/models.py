@@ -48,10 +48,11 @@ class MapLink:
     """A place on the official Schiphol airport map.
 
     Attributes:
+        key: Destination id shared by the map and route catalogs.
         name: The place, e.g. "Lost & Found".
         url: The place on schiphol.nl/en/airport-maps/.
         level: The floor on the map, from -1 to 3.
-        zone: "landside" or "intercontinental"; see data/zones.json.
+        zone: The departure area, or landside before security.
         sign: The signs to follow, if our source names them.
     """
 
@@ -60,6 +61,7 @@ class MapLink:
     level: int | None = None
     zone: str | None = None
     sign: str | None = None
+    key: str = ""
 
     @property
     def label(self) -> str:
@@ -78,6 +80,7 @@ class Answer:
         facts: The statements, in display order.
         sources: The sources of the facts, keyed by Source.id.
         map_links: Places from the facts on the official airport map.
+        route_step_count: Leading facts shown together as directions.
     """
 
     headline: str = ""
@@ -85,6 +88,7 @@ class Answer:
     facts: list[Fact] = field(default_factory=list)
     sources: dict[str, Source] = field(default_factory=dict)
     map_links: list[MapLink] = field(default_factory=list)
+    route_step_count: int = 0
 
     def add(self, text: str, source: Source, kind: str = INFO, *, first: bool = False) -> None:
         """Adds a fact last, or first, and registers its source."""
@@ -98,7 +102,7 @@ class Answer:
 
     def to_dict(self) -> dict:
         """Returns the JSON shape the chat page expects."""
-        data = {
+        data: dict = {
             "headline": self.headline,
             "facts": [dataclasses.asdict(fact) for fact in self.facts],
             "sources": [dataclasses.asdict(source) for source in self.sources.values()],
@@ -106,6 +110,8 @@ class Answer:
         }
         if self.map_links:
             data["map_links"] = [{"name": link.label, "url": link.url} for link in self.map_links]
+        if self.route_step_count:
+            data["route_step_count"] = self.route_step_count
         return data
 
 
