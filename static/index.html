@@ -405,14 +405,16 @@ function citedTime(value) {
 function presentAnswer(a) {
   const warnings = a.facts.filter(f => f.kind === "uncertainty");
   const rights = a.facts.filter(f => f.kind === "right");
-  const next = a.facts.find(f => f.kind === "action");
+  const next = a.route_step_count
+    ? a.facts.slice(0, a.route_step_count)
+    : a.facts.filter(f => f.kind === "action").slice(0, 1);
   const rows = [], copy = [];
   let title = a.headline, context = "", titleFact, statusCode, direction;
   const isFlightAnswer = a.facts.some(f => f.source_id === "schiphol");
   const flightHeading = !a.translated && isFlightAnswer && a.headline.match(/^Flight ([A-Z0-9]+)(?: \(([^)]+)\))?(?:: .+)?$/);
   let delayFact;
   for (const fact of a.facts) {
-    if (fact === next || fact.kind === "uncertainty" || fact.kind === "right") continue;
+    if (next.includes(fact) || fact.kind === "uncertainty" || fact.kind === "right") continue;
     if (!a.translated && fact.source_id === "schiphol" && fact.kind === "info") {
       const details = flightDetails(fact);
       if (details) {
@@ -511,7 +513,7 @@ function render(a, saved) {
         ${delayFact ? `<p><strong>Also delayed</strong>${ref(delayFact)}</p>` : ""}</div>${tag}
     </div>
     ${savedNote}
-    ${next ? `<section class="next">${icon("arrow")}<div><h3 class="eyebrow">${actionLabel}</h3><p>${actionText(next)}${ref(next)}</p></div></section>` : ""}
+    ${next.length ? `<section class="next">${icon("arrow")}<div><h3 class="eyebrow">${actionLabel}</h3>${next.map(f => `<p>${actionText(f)}${ref(f)}</p>`).join("")}</div></section>` : ""}
     ${warnings.length ? `<section class="notice"><h3>${ui("check")}</h3>${warnings.map(paragraph).join("")}</section>` : ""}
     ${rows.length ? `<dl class="metrics">${rows.map(metric).join("")}</dl>` : ""}
     ${copy.length ? `<div class="copy">${copy.map(paragraph).join("")}</div>` : ""}

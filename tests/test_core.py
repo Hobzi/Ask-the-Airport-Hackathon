@@ -165,33 +165,33 @@ def test_chat_shows_sourced_pharmacy_directions_and_hours(ask):
     assert any(source["url"].endswith("/services/pharmacy/") for source in result["sources"])
 
 
-def test_qr_spot_gives_the_way_first(ask):
-    facts = ask("Where is the pharmacy?", spot="lounge-2", spot_age=2)["facts"]
-    assert facts[0]["text"].startswith("You are at Lounge 2")
-    assert facts[1] == {
-        "text": "To reach First Aid and pharmacy: go up to level 2 (Bars & Restaurants) "
-        "and follow the First Aid signs.",
-        "source_id": "schiphol-map",
-        "kind": "action",
-    }
+def test_unverified_pharmacy_route_keeps_level_signs_and_uncertainty(ask):
+    result = ask("Where is the pharmacy?", spot="lounge-2", spot_age=2)
+    first, *rest = result["facts"]
+    assert result["route_step_count"] == 1 and first["kind"] == "action"
+    assert "go up to level 2 (Bars & Restaurants) and follow the First Aid signs" in first["text"]
+    assert any(f["kind"] == "uncertainty" and "not verified" in f["text"] for f in rest)
 
 
 def test_qr_spot_says_when_the_place_is_down_a_level(ask):
-    facts = ask("I lost my phone", spot="arrivals-2", spot_age=0)["facts"]
-    assert "go down to level -1 (Baggage Basement)" in facts[1]["text"]
+    result = ask("I lost my phone", spot="arrivals-2", spot_age=0)
+    first, second = result["facts"][: result["route_step_count"]]
+    assert first["kind"] == second["kind"] == "action"
+    assert "between Arrivals 2 and Arrivals 1" in first["text"]
+    assert "lift down to level -1 (Baggage Basement)" in second["text"]
 
 
 @pytest.mark.parametrize(
     ("message", "spot", "expected"),
     [
-        ("Where is the pharmacy?", "lounge-1", "only intercontinental travellers"),
+        ("Where is the pharmacy?", "lounge-1", "Passport control comes first"),
         ("Where can I store my luggage?", "lounge-2", "is before security"),
         ("I lost my phone", "pier-e", "is before security"),
     ],
 )
 def test_qr_spot_warns_about_security_and_passport_control(ask, message, spot, expected):
     facts = ask(message, spot=spot, spot_age=1)["facts"]
-    assert facts[1]["kind"] == "uncertainty" and expected in facts[1]["text"]
+    assert facts[0]["kind"] == "action" and expected in facts[0]["text"]
     assert not any(fact["text"].startswith("To reach") for fact in facts)
 
 
@@ -382,12 +382,13 @@ def test_stale_gate_closing_points_to_live_screens(monkeypatch):
     flight = dataclasses.replace(cache.get("KL0645"), statuses=("GCL",))
     monkeypatch.setattr(cache, "freshness", lambda *args: freshness)
     monkeypatch.setattr(cache, "get", lambda flight_no: flight)
-    answer = compose(intent.rule_parse("KL0645"))
+    answer = compose(intent.rule_parse("KL0645"), "lounge-2", 1)
 
     assert answer.data_mode == "stale"
     assert "live information" in answer.facts[0].text
     assert answer.sources["schiphol"].fetched_at == freshness["fetched_at"]
     assert "action" not in kinds(answer)
+    assert not answer.route_step_count and not answer.map_links
     assert any(fact.text == "Departure gate: E18." for fact in answer.facts)
 
 

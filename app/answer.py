@@ -6,6 +6,7 @@ airport service or a knowledge base entry.
 """
 
 import enum
+import re
 from datetime import datetime
 
 from app import kb
@@ -59,8 +60,14 @@ MIN_REPORTED_DELAY = 10  # Minutes; smaller differences are not called late.
 SPOT_FRESH_MINUTES = 20  # After this, a scanned QR spot no longer tells where you are.
 LANDSIDE = "landside"
 INTERCONTINENTAL = "intercontinental"
-# The entry saying only intercontinental travellers reach Lounges 2, 3.
-_INTERCONTINENTAL_ENTRY = "facilities-schiphol-baby-lounge-access-001"
+_LOW_D_GATES = range(1, 58)
+_HIGH_D_GATES = range(59, 88)
+_MAPPED_M_GATES = range(1, 8)
+_PASSPORT_SOURCE = Source(
+    id="lounge-passport-control",
+    title="Schiphol: passport checks between lounges",
+    url="https://www.schiphol.nl/en/blog/why-isnt-my-passport-always-checked-at-schiphol/",
+)
 # Words that stay capitalised when a condition is put before an answer.
 _PROPER_NOUNS = frozenset({"Schiphol", "Amsterdam", "KLM", "NS", "EU"})
 
@@ -237,7 +244,13 @@ def _departure_times(
     return delayed
 
 
-def _departure_details(ans: Answer, flight: Flight, src: Source, code: str | None) -> None:
+def _departure_details(
+    ans: Answer,
+    flight: Flight,
+    src: Source,
+    code: str | None,
+    airside: bool,
+) -> None:
     """Adds check-in, security and passport control before the gate."""
     if code in FINAL_STATUSES:
         return
@@ -257,13 +270,13 @@ def _departure_details(ans: Answer, flight: Flight, src: Source, code: str | Non
     if flight.security_filter:
         ans.add(f"Expected security filter: {flight.security_filter}.", src)
     if flight.schengen == "schengen":
-        ans.add("This is a Schengen flight: no passport control on the way to the gate.", src)
+        detail = "." if airside else ": no passport control on the way to the gate."
+        ans.add(f"This is a Schengen flight{detail}", src)
     elif flight.schengen in {"non_eu", "eu_non_schengen"}:
-        ans.add(
-            "This is a non-Schengen flight: you pass passport control before the gate. "
-            "Plan extra time.",
-            src,
+        detail = (
+            "." if airside else ": you pass passport control before the gate. Plan extra time."
         )
+        ans.add(f"This is a non-Schengen flight{detail}", src)
     if flight.visa:
         ans.add(
             "The airport marks this destination as possibly requiring a visa. "
@@ -274,9 +287,13 @@ def _departure_details(ans: Answer, flight: Flight, src: Source, code: str | Non
 
 
 def _flight_facts(
-    ans: Answer, flight_no: str, asks_boarding: bool, freshness: dict
-) -> Disruption | None:
-    """Adds all facts about a flight; returns the disruption, if any."""
+    ans: Answer,
+    flight_no: str,
+    asks_boarding: bool,
+    freshness: dict,
+    airside: bool,
+) -> tuple[Disruption | None, str | None]:
+    """Adds flight facts and returns any disruption and active gate."""
     src = flight_source(freshness)
     stale = ans.data_mode == "stale"
     if stale:
@@ -289,17 +306,22 @@ def _flight_facts(
     flight = cache.get(flight_no)
     if flight is None:
         _not_found(ans, flight_no, src, freshness)
-        return None
+        return None, None
     code, unknown = primary_status(list(flight.statuses), flight.direction)
     _status_facts(ans, flight, src, code, unknown, stale)
     if code == "CNX":
-        return Disruption.CANCELLED
+        return Disruption.CANCELLED, None
     if not flight.is_departure:
         _arrival_facts(ans, flight, src, code, asks_boarding)
-        return None
+        return None, None
     delayed = _departure_times(ans, flight, src, code, stale, asks_boarding)
-    _departure_details(ans, flight, src, code)
-    return Disruption.DELAYED if delayed else None
+    _departure_details(ans, flight, src, code, airside)
+    gate = None
+    if not stale and not (FINAL_STATUSES | BOARDING_ENDED | {"WIL", "TOM"}).intersection(
+        flight.statuses
+    ):
+        gate = flight.gate
+    return (Disruption.DELAYED if delayed else None), gate
 
 
 # ---------- rights, services, knowledge base ----------
@@ -409,54 +431,98 @@ def _fallback(ans: Answer, intent: Intent, airport: Source) -> None:
         )
 
 
-def _zone_barrier(spot: dict, place: MapLink) -> tuple[str, Source] | None:
-    """Explains why the place is out of reach from the spot, if so."""
-    map_source = Source(id="schiphol-map", title="Schiphol airport map", url=place.url)
+def _gate_place(gate: str) -> MapLink | None:
+    """Returns the pier entrance, keeping the two D areas separate."""
+    match = re.fullmatch(r"([BCDEFGHM])([1-9][0-9]?)", gate)
+    if not match:
+        return None
+    pier = match[1]
+    number = int(match[2])
+    if pier == "M" and number not in _MAPPED_M_GATES:
+        return None
+    if pier == "D":
+        if number in _LOW_D_GATES:
+            pier = "D1-57"
+        elif number in _HIGH_D_GATES:
+            pier = "D59-87"
+        else:
+            return None
+    return kb.destination(f"gate-{pier}")
+
+
+def _zone_barrier(spot: dict, place: MapLink, name: str) -> tuple[str, Source] | None:
+    """Returns access advice when a passenger cannot walk directly."""
     if spot["zone"] == place.zone:
         return None
+    source = Source(id=place.url, title="Schiphol airport map", url=place.url)
     if place.zone == LANDSIDE:
         return (
-            f"{place.name} is before security, outside the area you are in now. "
-            "Ask airport staff before you leave the secure area.",
-            map_source,
-        )
-    if place.zone == INTERCONTINENTAL:
-        _, source = kb.guidance(_INTERCONTINENTAL_ENTRY)
-        where = "after security, in " if spot["zone"] == LANDSIDE else "in "
-        return (
-            f"{place.name} is {where}Lounge 2 or 3, which only intercontinental "
-            "travellers can reach.",
+            f"{name} is before security. Ask airport staff before leaving the secure area.",
             source,
         )
-    return (f"{place.name} is in another part of the airport.", map_source)
+    if place.zone == INTERCONTINENTAL and not place.key.startswith("gate-"):
+        _, access = kb.guidance("facilities-schiphol-baby-lounge-access-001")
+        checks = (
+            "Security and passport control come"
+            if spot["zone"] == LANDSIDE
+            else "Passport control comes"
+        )
+        return (
+            f"{checks} first. {name} is in the area reserved for intercontinental travellers. "
+            "Ask staff about services on this side.",
+            access,
+        )
+    if spot["zone"] == LANDSIDE:
+        checks = "security and passport control" if place.zone == INTERCONTINENTAL else "security"
+        return f"Before heading to {name}, you must clear {checks}.", source
+    if place.zone == "lounge-4":
+        border = "Passport control comes first. " if spot["zone"] == INTERCONTINENTAL else ""
+        return (
+            f"{name} is served by Lounge 4. {border}Ask staff about access from here "
+            "before leaving the secure area. We have not verified a walking route.",
+            source,
+        )
+    return f"Passport control comes first. {name} is on the other side.", _PASSPORT_SOURCE
 
 
-def _route_facts(ans: Answer, spot: dict, place: MapLink) -> None:
-    """Puts the way from the QR spot to the place first."""
-    barrier = _zone_barrier(spot, place)
-    if barrier:
-        ans.add(*barrier, UNCERTAINTY, first=True)
+def _route_facts(
+    ans: Answer,
+    spot_id: str,
+    spot: dict,
+    place: MapLink,
+    gate: str | None = None,
+) -> None:
+    """Puts access advice or a sourced walking route first."""
+    name = f"Gate {gate}" if gate else place.name
+    if barrier := _zone_barrier(spot, place, name):
+        ans.add(*barrier, ACTION, first=True)
+        ans.route_step_count = 1
         return
-    map_source = Source(id="schiphol-map", title="Schiphol airport map", url=place.url)
+    steps = kb.verified_steps(spot_id, place.key)
+    if steps:
+        for text, source in reversed(steps):
+            ans.add(text.format(gate=gate), source, ACTION, first=True)
+        ans.route_step_count = len(steps)
+        return
+
+    map_source = Source(id=place.url, title="Schiphol airport map", url=place.url)
+    ans.add(
+        f"We have not verified the walking route from here to {name}.", map_source, UNCERTAINTY
+    )
     if place.level is None or place.level == spot["level"]:
         floor = "stay on this level"
     else:
         direction = "up" if place.level > spot["level"] else "down"
         floor = f"go {direction} to level {place.level} ({kb.level_name(place.level)})"
     signs = f"follow the {place.sign} signs" if place.sign else "use the Schiphol map below"
-    ans.add(f"To reach {place.name}: {floor} and {signs}.", map_source, ACTION, first=True)
+    ans.add(f"To reach {name}: {floor} and {signs}.", map_source, ACTION, first=True)
+    ans.route_step_count = 1
 
 
-def _spot_facts(ans: Answer, spot_id: str | None, spot_age: int | None) -> None:
-    """Says where the passenger is and, if fresh, how to get there.
-
-    Args:
-        ans: The answer so far; its first map link is the destination.
-        spot_id: The QR spot the passenger scanned, if any.
-        spot_age: Minutes since the scan, as reported by the browser.
-    """
+def _spot_facts(ans: Answer, spot_id: str | None, spot_age: int | None, gate: str | None) -> None:
+    """Adds directions only while the QR spot is fresh."""
     where = kb.spot(spot_id)
-    if not where:
+    if not spot_id or not where:
         return
     here = Source(
         id="schiphol-map-spot", title="Schiphol airport map", url=kb.map_url(where["map"])
@@ -469,14 +535,26 @@ def _spot_facts(ans: Answer, spot_id: str | None, spot_age: int | None) -> None:
             UNCERTAINTY,
         )
         return
-    if ans.map_links:
-        _route_facts(ans, where, ans.map_links[0])
     level = where["level"]
-    ans.add(
-        f"You are at {where['name']}, level {level} ({kb.level_name(level)}).",
-        here,
-        first=bool(ans.map_links),
-    )
+    ans.add(f"You are at {where['name']}, level {level} ({kb.level_name(level)}).", here)
+    place = ans.map_links[0] if ans.map_links else None
+    if gate:
+        if pier := _gate_place(gate):
+            ans.add_map_link(pier)
+            _route_facts(ans, spot_id, where, pier, gate)
+        else:
+            ans.add(
+                f"We cannot confirm the route to gate {gate}. Check the departure screens.",
+                here,
+                UNCERTAINTY,
+                first=True,
+            )
+    if place:
+        public_pharmacy = where["zone"] == LANDSIDE and "svc-pharmacy" in ans.sources
+        if place.key == "first-aid" and public_pharmacy:
+            place = kb.destination("pharmacy-landside") or place
+            ans.map_links[0] = place
+        _route_facts(ans, spot_id, where, place)
 
 
 # ---------- entry point ----------
@@ -520,15 +598,18 @@ def compose(intent: Intent, spot_id: str | None = None, spot_age: int | None = N
         text, source = kb.guidance(entry_id)
         ans.add(text, source)
         _map_link(ans, entry_id)
-    disruption = (
-        _flight_facts(ans, intent.flight, "boarding" in intent.topics, freshness)
+    spot = kb.spot(spot_id)
+    fresh = spot_age is None or spot_age <= SPOT_FRESH_MINUTES
+    airside = bool(fresh and spot and spot["zone"] != LANDSIDE)
+    disruption, gate = (
+        _flight_facts(ans, intent.flight, "boarding" in intent.topics, freshness, airside)
         if intent.flight
-        else None
+        else (None, None)
     )
     _disruption_facts(ans, intent, disruption, airport)
     _airport_facts(ans, intent.topics)
     if not ans.facts:
         _fallback(ans, intent, airport)
     ans.headline = ans.headline or "Here is what we know"
-    _spot_facts(ans, spot_id, spot_age)
+    _spot_facts(ans, spot_id, spot_age, gate)
     return ans

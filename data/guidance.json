@@ -25,6 +25,13 @@
     }
   },
   "question_aliases": {
+    "facilities-schiphol-boots-location-001": [
+      "Where is Boots?"
+    ],
+    "facilities-schiphol-baby-lounge-access-001": [
+      "Where is the Baby Care Lounge?",
+      "Where is baby care?"
+    ],
     "checkin-schiphol-arrival-advice-001": [
       "How early should I get to the airport?",
       "За сколько приезжать в аэропорт?"
@@ -41,6 +48,7 @@
       "Где взять пауэрбанк в Схипхоле?"
     ],
     "baggage-schiphol-storage-location-001": [
+      "Where is baggage storage?",
       "Where can I leave my luggage?",
       "Where can I store my luggage?",
       "Где камера хранения?"

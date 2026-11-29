@@ -117,6 +117,17 @@ function answer(headline) {
   };
 }
 
+test("What to do now groups the sourced route steps before the flight action", () => {
+  const page = openChat(memoryStorage().storage);
+  const a = answer("Gate directions");
+  const step = text => ({text, source_id: "map", kind: "action"});
+  a.facts = [step("Head towards the E pier."), step("Locate gate E18."), step("Boarding has started.")];
+  a.route_step_count = 2;
+  const view = page.presentAnswer(a);
+  assert.deepEqual(Array.from(view.next), a.facts.slice(0, 2));
+  assert.deepEqual(Array.from(view.copy), a.facts.slice(2));
+});
+
 test("chat history keeps the last 20 answers on the device", () => {
   const {values, storage} = memoryStorage();
   const page = openChat(storage);

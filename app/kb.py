@@ -427,17 +427,45 @@ def map_place(key: str) -> MapLink | None:
     Args:
         key: A knowledge base entry id, or "svc:<id>" for a service.
     """
-    links = _map_links()
-    place = links["places"].get(links["for"].get(key, ""))
+    return destination(_map_links()["for"].get(key, ""))
+
+
+def destination(key: str) -> MapLink | None:
+    """Returns the map pin for a facility entrance or pier."""
+    place = _map_links()["places"].get(key)
     if place is None:
         return None
     return MapLink(
+        key=key,
         name=place["name"],
-        url=links["base_url"] + place["location"],
+        url=map_url(place["location"]),
         level=place["level"],
         zone=place["zone"],
         sign=place["sign"],
     )
+
+
+@cache
+def _routes() -> dict:
+    return _read_json("routes.json")
+
+
+def verified_steps(spot_id: str, key: str) -> list[tuple[str, Source]]:
+    """Returns sourced steps in walking order for a verified route."""
+    catalog = _routes()
+    route = catalog["spots"].get(spot_id, {}).get(key)
+    if not route or route["verified"] is not True:
+        return []
+    steps = []
+    for step_id in route["steps"]:
+        step = catalog["steps"][step_id]
+        ref = step["source"]
+        if ref.startswith(_map_links()["base_url"]):
+            source = Source(id=ref, title="Schiphol airport map", url=ref)
+        else:
+            _, source = guidance(ref)
+        steps.append((step["text"], source))
+    return steps
 
 
 def map_url(location: str) -> str:
