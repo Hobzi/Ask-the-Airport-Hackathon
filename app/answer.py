@@ -243,13 +243,14 @@ def compose(parsed: dict, spot_id: str | None = None) -> Answer:
         _guidance_fact(ans, "lost_found-schiphol-checked-baggage-airline-001")
 
     if not ans.facts:
-        ans.headline = "How can I help?"
         if "boarding" in topics and not flight:
+            ans.headline = "How can I help?"
             ans.add(Fact("Enter the flight number from your boarding pass so I can look up boarding information.",
                          airport.id, "uncertainty"), airport)
         else:
-            ans.add(Fact("Ask me about your flight (e.g. 'KL1234'), cancellations, delays, your passenger rights, "
-                         "assistance for reduced mobility or airport services.", airport.id), airport)
+            ans.headline = "I don’t have verified information to answer that"
+            ans.add(Fact("Check the official Schiphol website or ask at an airport information desk.",
+                         airport.id, "uncertainty"), airport)
     if not ans.headline:
         ans.headline = "Here is what we know"
     where = kb.spot(spot_id)

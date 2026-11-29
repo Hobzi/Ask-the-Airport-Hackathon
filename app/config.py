@@ -15,9 +15,10 @@ SCHIPHOL_API_URL = os.getenv("SCHIPHOL_API_URL", "https://api.schiphol.nl/public
 SCHIPHOL_TOKEN_URL = os.getenv("SCHIPHOL_TOKEN_URL", "https://api.auth.schiphol.nl/oauth/token")
 SCHIPHOL_AUDIENCE = os.getenv("SCHIPHOL_AUDIENCE", "https://api.schiphol.nl/public")
 
-LLM_BASE_URL = os.getenv("LLM_BASE_URL", "").rstrip("/")
+LLM_ENABLED = os.getenv("LLM_ENABLED", "false").strip().casefold() in {"1", "true", "yes", "on"}
+LLM_BASE_URL = os.getenv("LLM_BASE_URL", "").strip().rstrip("/")
 LLM_API_KEY = os.getenv("LLM_API_KEY", "")
-LLM_MODEL = os.getenv("LLM_MODEL", "")
+LLM_MODEL = os.getenv("LLM_MODEL", "").strip()
 
 STALE_AFTER_SECONDS = 10 * 60
 

@@ -1,6 +1,8 @@
 import json
 import re
+from collections import defaultdict
 from functools import lru_cache
+from math import sqrt
 
 from . import config
 from .models import Source
@@ -67,6 +69,16 @@ QUESTION_QUALIFIERS = {
 }
 # Loose matches are limited to practical questions. Rights, entry requirements and similar rules use explicit examples.
 PARAPHRASE_TOPICS = {"baggage", "checkin", "facilities", "lost_found"}
+SEARCH_FILLER = QUESTION_FILLER | {
+    "about", "am", "be", "been", "between", "did", "flight", "flights", "from", "get", "has", "have", "how",
+    "it", "may", "or", "should", "something", "than", "that", "them", "there", "this", "we",
+    "were", "what", "when", "where", "which", "who", "will", "with", "would",
+}
+SEARCH_EQUIVALENTS = {
+    "babies": "baby", "infant": "baby", "infants": "baby", "toddler": "baby", "toddlers": "baby",
+    "bath": "wash", "bathe": "wash", "baggage": "luggage", "liquids": "liquid",
+}
+GUIDANCE_CANDIDATE_LIMIT = 8
 
 
 @lru_cache
@@ -133,6 +145,44 @@ def match_guidance(message: str) -> str | None:
     if ranked and (len(ranked) == 1 or scores[ranked[0]] - scores[ranked[1]] >= 0.1):
         return ranked[0]
     return None
+
+
+@lru_cache
+def guidance_questions() -> dict[str, str]:
+    """One representative question per verified entry, for semantic matching."""
+    return {entry_id: entry["question_examples"][0] for entry_id, entry in _entries_by_id().items()}
+
+
+def _search_terms(question_key: tuple[str, ...]) -> set[str]:
+    return {SEARCH_EQUIVALENTS.get(word, word) for word in question_key if word not in SEARCH_FILLER}
+
+
+@lru_cache
+def _guidance_term_index() -> dict[str, set[str]]:
+    index = defaultdict(set)
+    for example, entry_ids in _question_index().items():
+        for term in _search_terms(example):
+            index[term].update(entry_ids)
+    return index
+
+
+def guidance_candidates(message: str) -> dict[str, str]:
+    """Rank entries for Perun using distinctive words shared with verified question examples."""
+    terms = _search_terms(_question_key(message))
+    index = _guidance_term_index()
+    matches: dict[str, list[float]] = defaultdict(list)
+    for term in sorted(terms & index.keys()):
+        entry_ids = index[term]
+        weight = 1 / sqrt(len(entry_ids))
+        for entry_id in entry_ids:
+            matches[entry_id].append(weight)
+
+    # A single generic overlap is weak evidence for a question with several search terms.
+    min_matches = min(2, len(terms))
+    scores = {entry_id: sum(weights) for entry_id, weights in matches.items() if len(weights) >= min_matches}
+    ranked = sorted(scores, key=lambda entry_id: (-scores[entry_id], entry_id))
+    catalog = guidance_questions()
+    return {entry_id: catalog[entry_id] for entry_id in ranked[:GUIDANCE_CANDIDATE_LIMIT]}
 
 
 def guidance(entry_id: str) -> tuple[str, Source]:

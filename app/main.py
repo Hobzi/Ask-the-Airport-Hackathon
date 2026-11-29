@@ -32,12 +32,19 @@ class ChatIn(BaseModel):
     flight: str | None = None  # the passenger's flight remembered by the browser (localStorage), not by us
 
 
-# Topics where the remembered flight is what the passenger means ("where do I go?", "is it delayed?").
-FLIGHT_TOPICS = {"flight_status", "boarding", "cancelled", "delayed", "rights", "reduced_mobility", "unknown"}
+# Recognized flight topics and short follow-ups can refer to the remembered flight.
+FLIGHT_TOPICS = {"boarding", "cancelled", "delayed", "rights", "reduced_mobility"}
 LOST_PROPERTY_TOPICS = {"lost_found", "missing_checked_baggage"}
-FLIGHT_WORDS = re.compile(r"(?<!\w)(gate|board|check.?in|terminal|depart|my flight|flight|where do i go|"
-                          r"рейс|гейт|выход|посадк|регистрац|вылет|куда (мне )?идти|політ|виліт|let\b|odlet)",
-                          re.IGNORECASE)
+FLIGHT_FOLLOWUP = re.compile(
+    r"(?:where (?:do|should) i go(?: now)?|куда (?:мне )?идти|"
+    r"(?:(?:what|which) )?(?:gate|terminal)(?: for my flight)?|"
+    r"(?:what|where)(?: is|'s) (?:the|my) (?:gate|terminal)|"
+    r"when (?:does my flight (?:depart|leave)|is (?:my flight|departure))|"
+    r"(?:what is (?:the|my) )?flight status|my flight|check[ -]?in|departure|"
+    r"где (?:мой )?(?:гейт|выход на посадку)|когда (?:мой )?(?:рейс|вылет)|"
+    r"(?:мой )?рейс|гейт|вылет|політ|виліт|let|odlet)[.!?]*",
+    re.IGNORECASE,
+)
 
 
 async def resolve_flight(body: ChatIn, parsed: dict) -> bool:
@@ -54,7 +61,14 @@ async def resolve_flight(body: ChatIn, parsed: dict) -> bool:
     remembered = (body.flight or "").replace(" ", "").upper()
     if not parsed.get("flight") and intent.FLIGHT_FULL.match(remembered):
         topics = set(parsed["topics"])
-        if topics & FLIGHT_TOPICS or (not topics & LOST_PROPERTY_TOPICS and FLIGHT_WORDS.search(body.message)):
+        has_flight_topic = any(
+            pattern.search(body.message)
+            for topic in topics & FLIGHT_TOPICS
+            for pattern in intent.TOPIC_PATTERNS[topic]
+        )
+        if has_flight_topic or (
+            not topics & LOST_PROPERTY_TOPICS and FLIGHT_FOLLOWUP.fullmatch(body.message.strip())
+        ):
             parsed["flight"], from_memory = remembered, True
     if parsed.get("flight"):
         await cache.ensure(parsed["flight"])  # cache hit or exactly one API request
@@ -69,8 +83,13 @@ def index():
 
 
 @app.get("/api/status")
-def status():
-    return {"flights": cache.freshness(), "api_calls": cache.api_calls, "llm": llm.enabled()}
+async def status():
+    return {
+        "flights": cache.freshness(),
+        "api_calls": cache.api_calls,
+        "llm": llm.enabled(),
+        "perun": llm.diagnostics(),
+    }
 
 
 @app.post("/api/chat")
