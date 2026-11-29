@@ -12,6 +12,7 @@ copy .env.example .env          # optional: Schiphol + LLM keys
 uvicorn app.main:app --reload
 ```
 Open http://localhost:8000. A QR code for a spot points to `http://<host>:8000/?spot=lounge-2` (spots are in `data/zones.json`). Print the cards with `python scripts/make_qr_cards.py https://<demo-host>`; run it again whenever the demo address changes.
+Ask `Where am I?` after opening a spot link to see its location, level, and map source. A page opened without a spot, or with an unknown spot, returns the usual uncertainty message.
 Tests: `pytest -q` (offline, no keys needed).
 
 ### Code style

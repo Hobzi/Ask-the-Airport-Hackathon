@@ -206,6 +206,56 @@ def test_unknown_spot_is_ignored(ask):
     assert not any(fact["text"].startswith(("To reach", "You are at")) for fact in facts)
 
 
+@pytest.mark.parametrize(
+    "message",
+    [
+        "Where am I?",
+        "Waar ben ik?",
+        "Kde som?",
+        "Де я зараз?",
+        "Где я нахожусь?",
+        "Wo bin ich?",
+        "Où suis-je ?",
+        "Gdzie jestem?",
+    ],
+)
+def test_chat_answers_current_location_from_the_spot_link(monkeypatch, ask, message):
+    async def unexpected_llm(*args, **kwargs):
+        pytest.fail("The location question should be recognised locally")
+
+    monkeypatch.setattr(llm, "enabled", lambda: True)
+    monkeypatch.setattr(llm, "translate_question", unexpected_llm)
+    result = ask(message, spot="arrivals-2", spot_age=0, spot_from_link=True, flight="KL1234")
+
+    assert result["headline"] == "Airport location from your QR code"
+    assert result["flight"] is None and not result["flight_from_memory"]
+    (fact,) = result["facts"]
+    (source,) = result["sources"]
+    assert "Arrivals 2, Schiphol Plaza, level 0" in fact["text"]
+    assert fact["source_id"] == source["id"]
+    assert source["url"].startswith("https://www.schiphol.nl/en/airport-maps/")
+
+
+@pytest.mark.parametrize(
+    "fields", [{}, {"spot": "pier-z"}, {"spot": "lounge-2", "spot_from_link": False}]
+)
+def test_chat_does_not_infer_location_without_a_known_spot_in_the_link(ask, fields):
+    result = ask("Where am I?", flight="KL1234", **fields)
+    assert "have verified information to answer that" in result["headline"]
+    assert result["flight"] is None and not result["flight_from_memory"]
+    (fact,) = result["facts"]
+    assert fact["kind"] == "uncertainty"
+    assert fact["source_id"] == "airport"
+
+
+def test_chat_reports_an_older_spot_as_a_scan_location(ask):
+    result = ask("Where am I?", spot="arrivals-2", spot_age=45)
+    (fact,) = result["facts"]
+    assert fact["kind"] == "uncertainty"
+    assert "Arrivals 2, Schiphol Plaza 45 minutes ago" in fact["text"]
+    assert "Scan the nearest QR code" in fact["text"]
+
+
 def test_spot_age_is_validated(client):
     body = {"message": "Hi", "spot": "lounge-2", "spot_age": 24 * 60 + 1}
     assert client.post("/api/chat", json=body).status_code == 422

@@ -9,6 +9,7 @@ import enum
 from datetime import datetime
 
 from app import kb
+from app.intent import LOCATION
 from app.models import ACTION, RIGHT, UNCERTAINTY, Answer, Intent, MapLink, Source
 from app.schiphol import (
     ARRIVAL_STATUSES,
@@ -391,7 +392,7 @@ def _airport_facts(ans: Answer, topics: list[str]) -> None:
 
 def _fallback(ans: Answer, intent: Intent, airport: Source) -> None:
     """Asks for a flight number, or says we have no verified answer."""
-    if "boarding" in intent.topics and not intent.flight:
+    if LOCATION not in intent.topics and "boarding" in intent.topics and not intent.flight:
         ans.headline = "How can I help?"
         ans.add(
             "Enter the flight number from your boarding pass so I can look up boarding "
@@ -505,6 +506,14 @@ def compose(intent: Intent, spot_id: str | None = None, spot_age: int | None = N
             "compensation, contact your airline directly.",
             airport,
         )
+        return ans
+
+    if LOCATION in intent.topics:
+        _spot_facts(ans, spot_id, spot_age)
+        if ans.facts:
+            ans.headline = "Airport location from your QR code"
+        else:
+            _fallback(ans, intent, airport)
         return ans
 
     for entry_id in intent.kb_entries:

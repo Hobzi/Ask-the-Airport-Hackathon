@@ -183,6 +183,20 @@ test("a QR scan is kept with its time and removed from the address", () => {
   assert.equal(page.currentSpot().age, 45);
 });
 
+test("a chat request distinguishes a spot link from an earlier scan", () => {
+  const {storage} = memoryStorage();
+  const freshPage = openChat(storage, {search: "?spot=lounge-2&lang=nl"});
+  assert.equal(freshPage.location.search, "?lang=nl");
+  const fromLink = freshPage.chatRequest("Waar ben ik?");
+  assert.equal(fromLink.spot, "lounge-2");
+  assert.equal(fromLink.spot_from_link, true);
+
+  const plainPage = openChat(storage, {search: "?lang=nl"});
+  const fromStorage = plainPage.chatRequest("Waar ben ik?");
+  assert.equal(fromStorage.spot, "lounge-2");
+  assert.equal(fromStorage.spot_from_link, false);
+});
+
 test("a day-old, corrupt or unsafe QR scan is forgotten", () => {
   const {values, storage} = memoryStorage();
   const page = openChat(storage, {search: "?spot=<script>"});

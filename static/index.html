@@ -592,6 +592,13 @@ function clearChat() {
 $("clear-chat").onclick = clearChat;
 
 let pending = false;
+function chatRequest(message) {
+  const here = currentSpot();
+  return {
+    message, spot: here?.id, spot_age: here?.age,
+    spot_from_link: Boolean(here && tabSpot?.id === here.id), lang, flight: myFlight()
+  };
+}
 async function ask(message) {
   if (pending || !message) return;
   pending = true;
@@ -605,10 +612,9 @@ async function ask(message) {
   feedback.scrollIntoView({block: "center"});
   const controls = [$("send"), ...$("chips").querySelectorAll("button")];
   controls.forEach(b => b.disabled = true);
-  const here = currentSpot();
   try {
     const response = await fetch("/api/chat", {method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({message, spot: here?.id, spot_age: here?.age, lang, flight: myFlight()})});
+      body: JSON.stringify(chatRequest(message))});
     if (!response.ok) throw new Error("Chat unavailable");
     const answer = await response.json();
     if (answer.flight) setFlight(answer.flight);
