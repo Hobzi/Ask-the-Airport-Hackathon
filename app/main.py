@@ -18,14 +18,19 @@ MAX_MESSAGE_LENGTH = 1000
 MAX_SPOT_AGE_MINUTES = 24 * 60  # The browser forgets a scan after a day.
 LOOSE_FLIGHT_CANDIDATES = 2  # How many "kl 1234"-style tokens to check with the API.
 # Topics where the remembered flight is what the passenger means.
-FLIGHT_TOPICS = frozenset(
-    {"flight_status", "boarding", "cancelled", "delayed", "rights", "reduced_mobility"}
-)
+# Topics whose keywords in a question tie it to the flight.
+FLIGHT_TOPICS = frozenset({"boarding", "cancelled", "delayed", "rights", "reduced_mobility"})
 LOST_PROPERTY_TOPICS = frozenset({"lost_found", "missing_checked_baggage"})
-# Words that tie a question to the passenger's flight.
-FLIGHT_WORDS = re.compile(
-    r"(?<!\w)(?:gate|board|check.?in|terminal|depart|(?:my|the|our) flight|where do i go|"
-    r"рейс|гейт|выход|посадк|регистрац|вылет|куда (?:мне )?идти|політ|виліт|odlet)",
+# Short follow-ups that mean the remembered flight; the whole question
+# must match, so "let me know where the pharmacy is" does not.
+FLIGHT_FOLLOWUP = re.compile(
+    r"(?:where (?:do|should) i go(?: now)?|куда (?:мне )?идти|"
+    r"(?:(?:what|which) )?(?:gate|terminal)(?: for my flight)?|"
+    r"(?:what|where)(?: is|'s) (?:the|my) (?:gate|terminal)|"
+    r"when (?:does my flight (?:depart|leave)|is (?:my flight|departure))|"
+    r"(?:what is (?:the|my) )?flight status|my flight|check[ -]?in|departure|"
+    r"где (?:мой )?(?:гейт|выход на посадку)|когда (?:мой )?(?:рейс|вылет)|"
+    r"(?:мой )?рейс|гейт|вылет|політ|виліт|let|odlet)[.!?]*",
     re.IGNORECASE,
 )
 
@@ -77,9 +82,17 @@ async def _flight_from_message(message: str) -> str | None:
 def _means_remembered_flight(parsed: Intent, message: str) -> bool:
     """Whether the question means the remembered flight."""
     topics = set(parsed.topics)
-    if topics & FLIGHT_TOPICS:
+    # Keywords in the question count; an LLM-guessed topic does not.
+    if any(
+        pattern.search(message)
+        for topic in topics & FLIGHT_TOPICS
+        for pattern in intent.TOPIC_PATTERNS[topic]
+    ):
         return True
-    return not topics & LOST_PROPERTY_TOPICS and FLIGHT_WORDS.search(message) is not None
+    return (
+        not topics & LOST_PROPERTY_TOPICS
+        and FLIGHT_FOLLOWUP.fullmatch(message.strip()) is not None
+    )
 
 
 async def resolve_flight(body: ChatIn, parsed: Intent) -> bool:
@@ -134,7 +147,12 @@ def index() -> FileResponse:
 @app.get("/api/status")
 def status() -> dict:
     """Reports the flight data mode, API usage and LLM availability."""
-    return {"flights": cache.freshness(), "api_calls": cache.api_calls, "llm": llm.enabled()}
+    return {
+        "flights": cache.freshness(),
+        "api_calls": cache.api_calls,
+        "llm": llm.enabled(),
+        "perun": llm.diagnostics(),
+    }
 
 
 @app.post("/api/chat")

@@ -10,9 +10,9 @@ from app.schiphol import cache
 
 @pytest.fixture(autouse=True)
 def snapshot_flights(monkeypatch):
-    """Uses the snapshot even if .env holds real Schiphol keys."""
+    """Uses the snapshot and no LLM, even if .env holds real keys."""
     monkeypatch.setattr(config, "schiphol_configured", lambda: False)
-    monkeypatch.setattr(config, "llm_configured", lambda: False)
+    monkeypatch.setattr(config, "LLM_ENABLED", False)
     cache.load_snapshot()
 
 

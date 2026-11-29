@@ -97,6 +97,8 @@ _STOPWORDS = frozenset(
         "just",
         "also",
         "now",
+        "something",
+        "anything",
         "schiphol",
         "airport",
     ]
@@ -282,7 +284,10 @@ def _scored_match(words: tuple[str, ...]) -> tuple[str, ...]:
         return ()  # One common word, e.g. "transfer", is too vague.
     entries = len(stems)
     weight = {stem: math.log(1 + entries / frequency[stem]) for stem in known}
-    total = sum(weight.values())
+    # An unknown word ("Heathrow") counts as the rarest, so a question
+    # about something we do not cover does not match by its other words.
+    unknown = len(_content(words) - frequency.keys())
+    total = sum(weight.values()) + unknown * math.log(1 + entries)
     asked = _qualifiers(words)
     scores = {
         entry_id: sum(weight[stem] for stem in known & entry_stems) / total
@@ -300,6 +305,70 @@ def _scored_match(words: tuple[str, ...]) -> tuple[str, ...]:
     if len(close) == MAX_RESULTS and len(topics) == 1:
         return tuple(close)
     return ()  # Several entries or topics fit equally well: do not guess.
+
+
+# ---------- candidates for the LLM ----------
+
+# More words to ignore when picking candidates, and synonyms to fold.
+_SEARCH_FILLER = _STOPWORDS | frozenset(
+    {"about", "been", "between", "flight", "flights", "it", "may", "something", "than"}
+    | {"them", "were", "with"}
+)
+_SEARCH_EQUIVALENTS = {
+    "babies": "baby",
+    "infant": "baby",
+    "infants": "baby",
+    "toddler": "baby",
+    "toddlers": "baby",
+    "bath": "wash",
+    "bathe": "wash",
+    "baggage": "luggage",
+    "liquids": "liquid",
+}
+GUIDANCE_CANDIDATE_LIMIT = 8  # Entries offered to the LLM at a time.
+MIN_SHARED_TERMS = 2  # One shared generic word is weak evidence.
+
+
+@cache
+def guidance_questions() -> dict[str, str]:
+    """Returns one example question per entry, for the LLM to pick."""
+    return {
+        entry_id: entry["question_examples"][0] for entry_id, entry in _entries_by_id().items()
+    }
+
+
+def _search_terms(words: tuple[str, ...]) -> frozenset[str]:
+    return frozenset(_SEARCH_EQUIVALENTS.get(w, w) for w in words if w not in _SEARCH_FILLER)
+
+
+@cache
+def _term_index() -> dict[str, frozenset[str]]:
+    index: dict[str, set[str]] = {}
+    for question, ids in _exact_index().items():
+        for term in _search_terms(question):
+            index.setdefault(term, set()).update(ids)
+    return {term: frozenset(ids) for term, ids in index.items()}
+
+
+def guidance_candidates(message: str) -> dict[str, str]:
+    """Ranks entries for the LLM by rare words shared with examples.
+
+    Returns:
+        Up to GUIDANCE_CANDIDATE_LIMIT entry ids with an example
+        question each, best first.
+    """
+    terms = _search_terms(_words(message))
+    index = _term_index()
+    weights: dict[str, list[float]] = {}
+    for term in sorted(terms & index.keys()):
+        weight = 1 / math.sqrt(len(index[term]))
+        for entry_id in index[term]:
+            weights.setdefault(entry_id, []).append(weight)
+    needed = min(MIN_SHARED_TERMS, len(terms))
+    scores = {entry_id: sum(w) for entry_id, w in weights.items() if len(w) >= needed}
+    ranked = sorted(scores, key=lambda entry_id: (-scores[entry_id], entry_id))
+    catalog = guidance_questions()
+    return {entry_id: catalog[entry_id] for entry_id in ranked[:GUIDANCE_CANDIDATE_LIMIT]}
 
 
 # ---------- answers ----------

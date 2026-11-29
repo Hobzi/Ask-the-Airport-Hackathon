@@ -26,6 +26,14 @@ pytest -q
 
 Without keys the app still runs: flights come from a **synthetic snapshot** (labelled in the UI), and answers use English templates without an LLM.
 
+### Optional Perun integration
+
+To connect Perun, fill in `LLM_BASE_URL`, `LLM_MODEL` and `LLM_API_KEY` in `.env`, set `LLM_ENABLED=true`, and restart the server. The base URL should end before `/chat/completions`.
+
+When a passenger question misses the local knowledge base, Perun first returns the question in English. The chat searches the knowledge base again using that wording. If there is still no match, it ranks entries using shared terms from the verified question examples and sends Perun up to eight candidates. It uses the full catalog when no candidates can be ranked or when Perun receives the shortlist and finds no suitable entry. The chat renders the stored answer and source for the selected entry. Flight lookups and clear refusals use local rules. If Perun is unavailable, local answers and the uncertainty message are still available.
+
+`/api/status` shows whether Perun is enabled in `llm`. The `perun` object reports request attempts, cumulative token usage reported by the provider, and the latest error. The counters apply to the running server process. A `null` token count means no usage has been reported yet. To exercise semantic matching, ask `What does the EU allow for liquids in hand luggage?` and check that `perun.requests` increased.
+
 ### Demo smoke test
 
 With the app running in snapshot mode, try these questions in the browser.
@@ -44,7 +52,9 @@ With the app running in snapshot mode, try these questions in the browser.
 
 ## How it works
 ```
-question → intent (rules first, LLM only if rules find nothing)
+question → local flight and knowledge-base matching
+         → on a miss, optional Perun translation to English → retry knowledge-base matching
+         → on a second miss, optional Perun match by meaning using ranked candidates
          → facts from: Schiphol flight cache · law knowledge base · airport services
          → answer built from facts only (deterministic, no LLM)
          → optional LLM translation, accepted only when each line preserves its literal fact values
@@ -52,7 +62,7 @@ question → intent (rules first, LLM only if rules find nothing)
 - `app/schiphol.py`: Schiphol Public Flight API v4 client. OAuth token cached and renewed automatically; flights fetched on demand and cached per flight (10 min / 2 min / 30 s depending on time to departure); retries on 429, 5xx and timeouts; codeshares resolved via `mainFlight`.
 - `app/answer.py` attaches a source to each fact and uses published boarding times and delay details alongside the primary flight status.
 - `app/validator.py` checks the count and order of numbers, times, codes and URLs in each translated line. This check covers literal values only. Rejected translations fall back to the English template.
-- `app/intent.py` extracts flight numbers from the passenger's message, prefers matches found in the Schiphol cache and uses keyword rules with an optional LLM fallback for topics.
+- `app/intent.py` extracts flight numbers from the passenger's message, prefers matches found in the Schiphol cache and uses keyword rules. For questions that miss the local knowledge base, it uses Perun (if enabled) to translate the question to English before matching again, then lets Perun pick an entry from ranked candidates.
 - `data/laws.json` holds source-checked summaries for EU261 and Regulation 1107/2006. Only entries marked `verified: true` are shown as rights.
 - `data/zones.json` holds sourced Schiphol pharmacy and mobility assistance details, plus the QR spots: their level, zone (before security, Lounge 1, or the intercontinental Lounges 2 and 3) and place on the official Schiphol airport map.
 - `data/map_links.json` links places from our answers to the official Schiphol airport map (`schiphol.nl/en/airport-maps/?location=...`), with their level and zone, all checked on that map. With a fresh QR scan (under 20 minutes), the answer starts with the way there: which level to take and which signs to follow, or that security or passport control is in the way. The browser keeps the scan for a day and sends its age; the server stores nothing.
@@ -71,6 +81,5 @@ The assistant only reads data. It refuses requests to send money or act on someo
 | Demo flights | `data/flights_snapshot.json` | Synthetic, made up for the demo |
 
 ## TODO
-- [ ] Perun: set `LLM_BASE_URL` / `LLM_MODEL`
 - [ ] Update the EU261 summaries before [Regulation (EU) 2026/2202](https://eur-lex.europa.eu/eli/reg/2026/2202/oj) applies on 23 October 2027
 - [x] QR codes for the demo spots

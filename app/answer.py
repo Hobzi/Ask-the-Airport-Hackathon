@@ -390,8 +390,9 @@ def _airport_facts(ans: Answer, topics: list[str]) -> None:
 
 
 def _fallback(ans: Answer, intent: Intent, airport: Source) -> None:
-    ans.headline = "How can I help?"
+    """Asks for a flight number, or says we have no verified answer."""
     if "boarding" in intent.topics and not intent.flight:
+        ans.headline = "How can I help?"
         ans.add(
             "Enter the flight number from your boarding pass so I can look up boarding "
             "information.",
@@ -399,10 +400,11 @@ def _fallback(ans: Answer, intent: Intent, airport: Source) -> None:
             UNCERTAINTY,
         )
     else:
+        ans.headline = "I don’t have verified information to answer that"
         ans.add(
-            "Ask me about your flight (e.g. 'KL1234'), cancellations, delays, your passenger "
-            "rights, assistance for reduced mobility or airport services.",
+            "Check the official Schiphol website or ask at an airport information desk.",
             airport,
+            UNCERTAINTY,
         )
 
 

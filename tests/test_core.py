@@ -387,7 +387,9 @@ def test_validator_requires_all_literal_values_in_order(original, translation):
 
 
 def _fake_llm(monkeypatch, reply):
-    async def complete(*_args, **_kwargs):
+    async def complete(system, *_args, **_kwargs):
+        if system.startswith("Translate the passenger question into English"):
+            return json.dumps({"question": "Where can I find a drugstore?"})
         return json.dumps(reply)
 
     monkeypatch.setattr(llm, "enabled", lambda: True)
