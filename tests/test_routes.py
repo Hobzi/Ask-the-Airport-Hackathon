@@ -81,6 +81,27 @@ def test_e18_from_lounge_one_stops_at_passport_control(ask: Callable[..., dict])
     assert all("Transfer Desk T5" not in f["text"] for f in result["facts"])
 
 
+def test_route_follow_up_uses_latest_spot_and_remembered_flight(ask: Callable[..., dict]) -> None:
+    context = {"flight": "KL0645", "spot": "lounge-1", "spot_age": 0, "spot_from_link": True}
+    location = ask("Где я?", **context)
+    assert "Lounge 1" in location["facts"][0]["text"]
+    assert "route_step_count" not in location
+
+    first = ask("Как мне дойти до моего гейта?", **context)
+    assert first["flight_from_memory"] and "Passport control" in first["facts"][0]["text"]
+
+    context.update(spot="lounge-2", spot_age=2, spot_from_link=False)
+    next_scan = ask("How do I get to my gate from here?", **context)
+    assert next_scan["flight_from_memory"] and next_scan["route_step_count"] == 2
+    assert "Lounge 2" in next_scan["facts"][0]["text"]
+    assert "gate E18" in next_scan["facts"][1]["text"]
+
+    context["spot_age"] = 21
+    old_scan = ask("How do I get to my gate from here?", **context)
+    assert "route_step_count" not in old_scan
+    assert "Scan the nearest QR code" in old_scan["facts"][-1]["text"]
+
+
 def test_old_flight_scan_keeps_gate_without_directions(ask: Callable[..., dict]) -> None:
     result = ask("KL0645", spot="lounge-2", spot_age=21)
     assert "route_step_count" not in result and "map_links" not in result

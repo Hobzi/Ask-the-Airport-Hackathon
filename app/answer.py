@@ -587,7 +587,7 @@ def compose(intent: Intent, spot_id: str | None = None, spot_age: int | None = N
         return ans
 
     if LOCATION in intent.topics:
-        _spot_facts(ans, spot_id, spot_age)
+        _spot_facts(ans, spot_id, spot_age, gate=None)
         if ans.facts:
             ans.headline = "Airport location from your QR code"
         else:

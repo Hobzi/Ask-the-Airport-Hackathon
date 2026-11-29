@@ -73,6 +73,11 @@ _PROSE_WORDS = frozenset(
 
 KNOWLEDGE_BASE = "knowledge_base"  # Topic of an answer taken from the knowledge base.
 LOCATION = "location"
+GATE_DIRECTIONS = re.compile(
+    r"(?:how (?:do|can) i (?:get|walk) to my gate(?: from here)?|"
+    r"как (?:мне )?(?:дойти|пройти) до (?:моего )?гейта)\s*[.!?…]*",
+    re.IGNORECASE,
+)
 _LOCATION_QUESTION = re.compile(
     r"(?:where (?:am i|are we)(?: (?:right )?now)?|"
     r"what(?: is|['’]s) my (?:current )?location|"
@@ -351,6 +356,8 @@ async def parse(message: str, exists: Callable[[str], bool] | None = None) -> In
     intent = rule_parse(message, exists)
     if LOCATION in intent.topics:
         return intent
+    if GATE_DIRECTIONS.fullmatch(message.strip()):
+        return Intent(topics=["boarding"])
     if not intent.flight and "manipulation" not in intent.topics:
         entries = kb.match_guidance(message, scored=not intent.topics)
         if not entries and llm.enabled():

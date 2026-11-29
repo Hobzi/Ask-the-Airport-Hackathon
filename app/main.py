@@ -93,7 +93,10 @@ def _means_remembered_flight(parsed: Intent, message: str) -> bool:
         return True
     return (
         not topics & LOST_PROPERTY_TOPICS
-        and FLIGHT_FOLLOWUP.fullmatch(message.strip()) is not None
+        and any(
+            pattern.fullmatch(message.strip())
+            for pattern in (FLIGHT_FOLLOWUP, intent.GATE_DIRECTIONS)
+        )
     )
 
 
